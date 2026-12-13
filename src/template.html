@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="豆格把照片转成带色号的拼豆图纸。MARD、优肯 M、照片原色，支持逐格改色、记录进度与离线导出。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; font-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='rotate(-8 24 24)' fill='none' stroke-width='7'%3E%3Ccircle cx='13' cy='13' r='7' stroke='%23ff5d37'/%3E%3Ccircle cx='35' cy='13' r='7' stroke='%23365bf3'/%3E%3Ccircle cx='13' cy='35' r='7' stroke='%23ffcf39'/%3E%3Ccircle cx='35' cy='35' r='7' stroke='%2320252f'/%3E%3C/g%3E%3C/svg%3E">
+<title>豆格 Douge · 拼豆图纸</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:light;--text:#20252f;--soft:#646a74;--yellow:#ffcf39;--edge:#dcdee3}
+body{margin:0;background:#f5f5f1;color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,a,select{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,.action{border:0;cursor:pointer;background:#f0f1ed;text-decoration:none;border-radius:12px;min-height:46px;padding:9px 16px;display:inline-flex;align-items:center;justify-content:center;font-weight:650;gap:7px}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,#surface:focus-visible{outline:3px solid #355def;outline-offset:1px}
+button:active:not(:disabled),a:active{filter:brightness(.95)}
+[hidden]{display:none!important}.primary{background:var(--yellow);color:#20252f}.dark{background:var(--text);color:#fff}.fill{width:100%}
+main{position:relative;margin:0 auto;width:100%;max-width:1800px;isolation:isolate;-webkit-user-select:none;user-select:none}
+#screen{display:block;width:100%;pointer-events:none}
+#surface,#targets button{position:absolute;display:block;background:transparent;border:0;min-height:0;padding:0;margin:0;border-radius:9px}
+#surface{cursor:crosshair;touch-action:none;outline-offset:6px;border-radius:3px;-webkit-touch-callout:none}
+#targets button:disabled{opacity:1}
+#targets button:active:not(:disabled){background:#241a0b14}
+@media (hover:hover){#targets button:hover:not(:disabled){background:#2016000b}dialog button:hover,dialog a:hover{filter:brightness(.96)}}
+#notice,#drop{position:fixed;z-index:5;background:#20252f;color:white;font-weight:600;padding:12px 18px;border-radius:13px;pointer-events:none;left:50%;transform:translateX(-50%);font-size:14px;box-shadow:0 8px 28px #1113;text-align:center}
+#notice{bottom:max(23px,env(safe-area-inset-bottom));width:max-content;max-width:92vw}
+#drop{top:33%;padding:36px 24px;font-size:18px;border:2px dashed var(--yellow)}
+dialog{border:0;box-shadow:0 22px 100px #09163229;width:min(476px,calc(100% - 24px));padding:0;overflow:auto;max-height:90vh;max-height:90dvh;border-radius:22px;background:white;color:var(--text);overscroll-behavior:contain}
+dialog::backdrop{background:#1e23307a;backdrop-filter:blur(3px)}
+body:has(dialog[open]){overflow:hidden}
+dialog header{display:flex;position:sticky;top:0;align-items:center;justify-content:space-between;padding:16px 21px 11px 24px;background:#fffffff7;z-index:1;gap:12px}
+h2,h3,p{margin:0}h2{font-size:21px;line-height:1.3;letter-spacing:-.45px}h3{font-size:15px;margin:15px 0 3px}
+.close{border-radius:50%;width:40px;min-height:40px;font-size:23px;line-height:1;background:#f4f5f3;padding:0}
+.content{padding:4px 24px 24px}.row{display:flex;align-items:center;gap:10px}.row>*{min-width:0}.grow>*{flex:1}
+.space{justify-content:space-between}.actions{display:flex;gap:10px;margin-top:19px;align-items:stretch;flex-wrap:wrap}.actions>*{flex:1 1 auto}
+.small,.note{font-size:13px;color:var(--soft);line-height:1.6}.note{background:#f5f6f3;border-radius:10px;padding:11px 14px;margin-top:14px}
+.alert{font-size:14px;color:#9b341d;margin-top:8px}.field{display:block;font-weight:650;margin:13px 0 7px;font-size:14px}
+input:not([type=checkbox]):not([type=range]),select{display:block;background:#fff;border:1px solid var(--edge);border-radius:11px;padding:9px 12px;width:100%;height:46px;font-size:16px}
+input[type=range]{accent-color:#20252f;width:100%;height:36px;margin:0 8px 0 0}input[type=checkbox]{accent-color:#232735;width:20px;height:20px;margin:0}input[type=color]{padding:3px!important;cursor:pointer}
+#count{max-width:80px}#range{flex:1}.check{display:flex;gap:9px;align-items:center;min-height:45px;margin-top:8px;font-size:14px}
+.chips{display:flex;gap:7px;margin-bottom:11px}.chips button{flex:1;min-height:39px;padding:8px 4px;border-radius:10px;font-size:13px}
+.chips [aria-pressed=true]{background:var(--yellow)}
+#estimate{margin-top:6px}
+@media(max-width:360px){.chips button{font-size:12px}}
+#catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:7px;margin-top:12px;max-height:43vh;overflow:auto;padding:4px;overscroll-behavior:contain}
+#catalog button{border:1px solid #20252f17;font:bold 13px Arial,sans-serif;border-radius:10px;padding:0;min-height:49px}
+#catalog button[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px #22242c}
+#catalog p{grid-column:1/-1;padding:16px 0}#customInk{margin-top:12px}
+#savePanel{width:min(720px,calc(100% - 24px))}#preview{background:#f0f1ef;border-radius:12px;overflow:auto;max-height:47vh;max-height:47dvh;margin-top:11px;overscroll-behavior:contain}
+#sheet{display:block;margin:0 auto;width:100%;height:auto}
+#savePanel .actions>*{padding:10px 12px;font-size:14px}
+.guide p{font-size:14px;color:var(--soft)}.guide h3:first-child{margin-top:2px}
+#zoomPreview{min-height:40px;font-size:14px;flex-shrink:0;padding:7px 12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:550px){
+ dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:23px 23px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+ #savePanel{width:100%}dialog header{padding:15px 17px 10px 19px}.content{padding:4px 18px 21px}
+ .actions>*{padding:10px 12px}.actions{gap:8px}h2{font-size:20px}
+}
+</style>
+</head>
+<body>
+<main id="app" aria-label="豆格拼豆编辑器">
+<h1 class="sr">豆格 · 拼豆图纸</h1>
+<canvas id="screen" aria-hidden="true"></canvas>
+<div id="targets"></div>
+<div id="surface" tabindex="0" role="application" aria-label="图纸。方向键移动，空格使用当前工具，退格擦除。"></div>
+</main>
+<div id="notice" role="status" hidden></div><div id="drop" hidden>松开，生成拼豆图纸</div>
+<input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp,.heic,.heif,.douge,.json" hidden>
+<dialog id="config" aria-labelledby="configTitle">
+<header><h2 id="configTitle">图纸设置</h2><button class="close" aria-label="关闭" data-close>×</button></header>
+<form class="content" id="options">
+<div class="field">图纸尺寸</div>
+<div class="chips" role="group" aria-label="图纸尺寸"><button type="button" data-size="29">一块板 29×29</button><button type="button" data-size="58">四块板 58×58</button><button type="button" data-size="0">自定义</button></div>
+<div class="row grow">
+<label>宽（格）<input id="cols" type="number" inputmode="numeric" min="1" max="116" required></label>
+<label>高（格）<input id="rows" type="number" inputmode="numeric" min="1" max="116" required></label>
+</div>
+<p class="small" id="estimate" aria-live="polite"></p>
+<label for="brand" class="field">品牌色卡</label>
+<select id="brand"><option value="mard">MARD · 221 色</option><option value="artkal">优肯 Artkal · M 系列 221 色</option><option value="free">照片原色 · 自由配色</option></select>
+<p class="small" id="brandNote"></p>
+<label for="count" class="field">自动配色上限（2–32 色）</label>
+<div class="row"><input type="range" id="range" aria-label="拖动调整色数" min="2" max="32"><input id="count" type="number" inputmode="numeric" min="2" max="32" required></div>
+<label class="check"><input id="alpha" type="checkbox">透明区域留空，空格不计入用量</label>
+<p class="small">按图纸比例居中裁切。实际色数可能少于上限。</p>
+<p class="alert" id="replaceWarning" hidden>重新配色会替换手动修改和勾选进度。需要保留时，请先导出工程。</p>
+<div class="actions"><button type="button" data-close>取消</button><button class="primary" type="submit">应用设置</button></div>
+</form></dialog>
+<dialog id="chooser" aria-labelledby="inkTitle">
+<header><h2 id="inkTitle">选色</h2><button class="close" aria-label="关闭" data-close>×</button></header>
+<div class="content">
+<input type="search" id="search" aria-label="搜索色号" placeholder="输入色号或 HEX 搜索" autocomplete="off">
+<div id="catalog"></div>
+<div id="customInk" class="row" hidden><input type="color" id="picker" aria-label="自定义颜色"><button id="pickCustom" style="white-space:nowrap;flex-shrink:0">使用此色</button></div>
+<p class="note">选中后可直接在图上画。用量为零的颜色不会出现在导出图纸上。手动补色后最多可用 48 色。</p>
+</div></dialog>
+<dialog id="savePanel" aria-labelledby="saveTitle">
+<header><h2 id="saveTitle">导出图纸</h2><button class="close" aria-label="关闭" data-close>×</button></header>
+<div class="content">
+<div class="row space"><p id="summary" class="small"></p><button id="zoomPreview">放大预览</button></div>
+<p id="previewStatus" class="note" role="status" hidden></p>
+<div id="preview"><img id="sheet" alt="拼豆图纸和用量清单"></div>
+<div class="actions"><a id="png" class="action primary">保存 PNG</a><a id="csv" class="action">清单 CSV</a><a id="project" class="action">保存工程</a></div>
+<p class="note">手机上也可以长按图纸存图。工程保留格子、色号和勾选进度，不含原始照片。下次点「导入」打开 .douge 文件即可继续。</p>
+</div></dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+<header><h2 id="guideTitle">怎么用豆格？</h2><button class="close" aria-label="关闭" data-close>×</button></header>
+<div class="content guide">
+<h3>1　选照片，定好尺寸</h3><p>导入图片、拖进窗口或粘贴截图。用「设置」改宽高和颜色上限。每块板为 29 × 29 格，图纸每隔 29 格画一条粗线。</p>
+<h3>2　放大，改一颗豆子</h3><p>双指缩放或点加减号，点百分比复位。选「画笔」再点色块，可以逐格涂色或连续画。用「取色」从图上吸色，「擦除」会留下空格。改动可撤销。</p>
+<h3>3　按色号拼</h3><p>在「移动」模式点色块或格子，只看一种颜色。再点一次恢复。点「色号」可放大查看格内编号。拼完一种颜色就勾选右侧方框。</p>
+<h3>4　保存图纸和进度</h3><p>导出高清 PNG 或 CSV。刷新或关闭页面前请保存工程。重新导入工程后，若调整尺寸或色卡，将以保存的图纸重新取样。</p>
+<p class="note">快捷键　V 移动　B 画笔　E 擦除　I 取色　⌘/Ctrl + Z 撤销。<br>程序只在本机处理图片。MARD 为社区参考值，优肯 M 采用品牌 RGB 表。请按实物色卡选豆。</p>
+<div class="actions"><button id="restore">载入橘猫示例</button><button class="primary" data-close>开始拼豆</button></div>
+<p style="margin-top:16px;font-size:12px">豆格 2.0.1 · 特里智办　代码 MIT · 色卡 © 2026 HansBug</p>
+</div></dialog>
+<dialog id="question" aria-labelledby="questionTitle">
+<header><h2 id="questionTitle">替换当前图纸？</h2></header>
+<div class="content"><p id="questionText">当前的修改和勾选进度会被清空。需要保留时，请先取消并导出工程。</p>
+<div class="actions"><button data-close autofocus>取消</button><button class="primary" id="accept">替换图纸</button></div>
+</div></dialog>
+<noscript>请使用支持 JavaScript 的现代浏览器打开豆格。</noscript>
+<script>
+'use strict'
+/*__DOUGE__*/
+</script>
+</body>
+</html>
