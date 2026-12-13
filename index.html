@@ -1,0 +1,1485 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="豆格把照片转成带色号的拼豆图纸。MARD、优肯 M、照片原色，支持逐格改色、记录进度与离线导出。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; font-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg transform='rotate(-8 24 24)' fill='none' stroke-width='7'%3E%3Ccircle cx='13' cy='13' r='7' stroke='%23ff5d37'/%3E%3Ccircle cx='35' cy='13' r='7' stroke='%23365bf3'/%3E%3Ccircle cx='13' cy='35' r='7' stroke='%23ffcf39'/%3E%3Ccircle cx='35' cy='35' r='7' stroke='%2320252f'/%3E%3C/g%3E%3C/svg%3E">
+<title>豆格 Douge · 拼豆图纸</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:light;--text:#20252f;--soft:#646a74;--yellow:#ffcf39;--edge:#dcdee3}
+body{margin:0;background:#f5f5f1;color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,a,select{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,.action{border:0;cursor:pointer;background:#f0f1ed;text-decoration:none;border-radius:12px;min-height:46px;padding:9px 16px;display:inline-flex;align-items:center;justify-content:center;font-weight:650;gap:7px}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,#surface:focus-visible{outline:3px solid #355def;outline-offset:1px}
+button:active:not(:disabled),a:active{filter:brightness(.95)}
+[hidden]{display:none!important}.primary{background:var(--yellow);color:#20252f}.dark{background:var(--text);color:#fff}.fill{width:100%}
+main{position:relative;margin:0 auto;width:100%;max-width:1800px;isolation:isolate;-webkit-user-select:none;user-select:none}
+#screen{display:block;width:100%;pointer-events:none}
+#surface,#targets button{position:absolute;display:block;background:transparent;border:0;min-height:0;padding:0;margin:0;border-radius:9px}
+#surface{cursor:crosshair;touch-action:none;outline-offset:6px;border-radius:3px;-webkit-touch-callout:none}
+#targets button:disabled{opacity:1}
+#targets button:active:not(:disabled){background:#241a0b14}
+@media (hover:hover){#targets button:hover:not(:disabled){background:#2016000b}dialog button:hover,dialog a:hover{filter:brightness(.96)}}
+#notice,#drop{position:fixed;z-index:5;background:#20252f;color:white;font-weight:600;padding:12px 18px;border-radius:13px;pointer-events:none;left:50%;transform:translateX(-50%);font-size:14px;box-shadow:0 8px 28px #1113;text-align:center}
+#notice{bottom:max(23px,env(safe-area-inset-bottom));width:max-content;max-width:92vw}
+#drop{top:33%;padding:36px 24px;font-size:18px;border:2px dashed var(--yellow)}
+dialog{border:0;box-shadow:0 22px 100px #09163229;width:min(476px,calc(100% - 24px));padding:0;overflow:auto;max-height:90vh;max-height:90dvh;border-radius:22px;background:white;color:var(--text);overscroll-behavior:contain}
+dialog::backdrop{background:#1e23307a;backdrop-filter:blur(3px)}
+body:has(dialog[open]){overflow:hidden}
+dialog header{display:flex;position:sticky;top:0;align-items:center;justify-content:space-between;padding:16px 21px 11px 24px;background:#fffffff7;z-index:1;gap:12px}
+h2,h3,p{margin:0}h2{font-size:21px;line-height:1.3;letter-spacing:-.45px}h3{font-size:15px;margin:15px 0 3px}
+.close{border-radius:50%;width:40px;min-height:40px;font-size:23px;line-height:1;background:#f4f5f3;padding:0}
+.content{padding:4px 24px 24px}.row{display:flex;align-items:center;gap:10px}.row>*{min-width:0}.grow>*{flex:1}
+.space{justify-content:space-between}.actions{display:flex;gap:10px;margin-top:19px;align-items:stretch;flex-wrap:wrap}.actions>*{flex:1 1 auto}
+.small,.note{font-size:13px;color:var(--soft);line-height:1.6}.note{background:#f5f6f3;border-radius:10px;padding:11px 14px;margin-top:14px}
+.alert{font-size:14px;color:#9b341d;margin-top:8px}.field{display:block;font-weight:650;margin:13px 0 7px;font-size:14px}
+input:not([type=checkbox]):not([type=range]),select{display:block;background:#fff;border:1px solid var(--edge);border-radius:11px;padding:9px 12px;width:100%;height:46px;font-size:16px}
+input[type=range]{accent-color:#20252f;width:100%;height:36px;margin:0 8px 0 0}input[type=checkbox]{accent-color:#232735;width:20px;height:20px;margin:0}input[type=color]{padding:3px!important;cursor:pointer}
+#count{max-width:80px}#range{flex:1}.check{display:flex;gap:9px;align-items:center;min-height:45px;margin-top:8px;font-size:14px}
+.chips{display:flex;gap:7px;margin-bottom:11px}.chips button{flex:1;min-height:39px;padding:8px 4px;border-radius:10px;font-size:13px}
+.chips [aria-pressed=true]{background:var(--yellow)}
+#estimate{margin-top:6px}
+@media(max-width:360px){.chips button{font-size:12px}}
+#catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:7px;margin-top:12px;max-height:43vh;overflow:auto;padding:4px;overscroll-behavior:contain}
+#catalog button{border:1px solid #20252f17;font:bold 13px Arial,sans-serif;border-radius:10px;padding:0;min-height:49px}
+#catalog button[aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px #22242c}
+#catalog p{grid-column:1/-1;padding:16px 0}#customInk{margin-top:12px}
+#savePanel{width:min(720px,calc(100% - 24px))}#preview{background:#f0f1ef;border-radius:12px;overflow:auto;max-height:47vh;max-height:47dvh;margin-top:11px;overscroll-behavior:contain}
+#sheet{display:block;margin:0 auto;width:100%;height:auto}
+#savePanel .actions>*{padding:10px 12px;font-size:14px}
+.guide p{font-size:14px;color:var(--soft)}.guide h3:first-child{margin-top:2px}
+#zoomPreview{min-height:40px;font-size:14px;flex-shrink:0;padding:7px 12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:550px){
+ dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:23px 23px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+ #savePanel{width:100%}dialog header{padding:15px 17px 10px 19px}.content{padding:4px 18px 21px}
+ .actions>*{padding:10px 12px}.actions{gap:8px}h2{font-size:20px}
+}
+</style>
+</head>
+<body>
+<main id="app" aria-label="豆格拼豆编辑器">
+<h1 class="sr">豆格 · 拼豆图纸</h1>
+<canvas id="screen" aria-hidden="true"></canvas>
+<div id="targets"></div>
+<div id="surface" tabindex="0" role="application" aria-label="图纸。方向键移动，空格使用当前工具，退格擦除。"></div>
+</main>
+<div id="notice" role="status" hidden></div><div id="drop" hidden>松开，生成拼豆图纸</div>
+<input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/avif,image/bmp,.heic,.heif,.douge,.json" hidden>
+<dialog id="config" aria-labelledby="configTitle">
+<header><h2 id="configTitle">图纸设置</h2><button class="close" aria-label="关闭" data-close>×</button></header>
+<form class="content" id="options">
+<div class="field">图纸尺寸</div>
+<div class="chips" role="group" aria-label="图纸尺寸"><button type="button" data-size="29">一块板 29×29</button><button type="button" data-size="58">四块板 58×58</button><button type="button" data-size="0">自定义</button></div>
+<div class="row grow">
+<label>宽（格）<input id="cols" type="number" inputmode="numeric" min="1" max="116" required></label>
+<label>高（格）<input id="rows" type="number" inputmode="numeric" min="1" max="116" required></label>
+</div>
+<p class="small" id="estimate" aria-live="polite"></p>
+<label for="brand" class="field">品牌色卡</label>
+<select id="brand"><option value="mard">MARD · 221 色</option><option value="artkal">优肯 Artkal · M 系列 221 色</option><option value="free">照片原色 · 自由配色</option></select>
+<p class="small" id="brandNote"></p>
+<label for="count" class="field">自动配色上限（2–32 色）</label>
+<div class="row"><input type="range" id="range" aria-label="拖动调整色数" min="2" max="32"><input id="count" type="number" inputmode="numeric" min="2" max="32" required></div>
+<label class="check"><input id="alpha" type="checkbox">透明区域留空，空格不计入用量</label>
+<p class="small">按图纸比例居中裁切。实际色数可能少于上限。</p>
+<p class="alert" id="replaceWarning" hidden>重新配色会替换手动修改和勾选进度。需要保留时，请先导出工程。</p>
+<div class="actions"><button type="button" data-close>取消</button><button class="primary" type="submit">应用设置</button></div>
+</form></dialog>
+<dialog id="chooser" aria-labelledby="inkTitle">
+<header><h2 id="inkTitle">选色</h2><button class="close" aria-label="关闭" data-close>×</button></header>
+<div class="content">
+<input type="search" id="search" aria-label="搜索色号" placeholder="输入色号或 HEX 搜索" autocomplete="off">
+<div id="catalog"></div>
+<div id="customInk" class="row" hidden><input type="color" id="picker" aria-label="自定义颜色"><button id="pickCustom" style="white-space:nowrap;flex-shrink:0">使用此色</button></div>
+<p class="note">选中后可直接在图上画。用量为零的颜色不会出现在导出图纸上。手动补色后最多可用 48 色。</p>
+</div></dialog>
+<dialog id="savePanel" aria-labelledby="saveTitle">
+<header><h2 id="saveTitle">导出图纸</h2><button class="close" aria-label="关闭" data-close>×</button></header>
+<div class="content">
+<div class="row space"><p id="summary" class="small"></p><button id="zoomPreview">放大预览</button></div>
+<p id="previewStatus" class="note" role="status" hidden></p>
+<div id="preview"><img id="sheet" alt="拼豆图纸和用量清单"></div>
+<div class="actions"><a id="png" class="action primary">保存 PNG</a><a id="csv" class="action">清单 CSV</a><a id="project" class="action">保存工程</a></div>
+<p class="note">手机上也可以长按图纸存图。工程保留格子、色号和勾选进度，不含原始照片。下次点「导入」打开 .douge 文件即可继续。</p>
+</div></dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+<header><h2 id="guideTitle">怎么用豆格？</h2><button class="close" aria-label="关闭" data-close>×</button></header>
+<div class="content guide">
+<h3>1　选照片，定好尺寸</h3><p>导入图片、拖进窗口或粘贴截图。用「设置」改宽高和颜色上限。每块板为 29 × 29 格，图纸每隔 29 格画一条粗线。</p>
+<h3>2　放大，改一颗豆子</h3><p>双指缩放或点加减号，点百分比复位。选「画笔」再点色块，可以逐格涂色或连续画。用「取色」从图上吸色，「擦除」会留下空格。改动可撤销。</p>
+<h3>3　按色号拼</h3><p>在「移动」模式点色块或格子，只看一种颜色。再点一次恢复。点「色号」可放大查看格内编号。拼完一种颜色就勾选右侧方框。</p>
+<h3>4　保存图纸和进度</h3><p>导出高清 PNG 或 CSV。刷新或关闭页面前请保存工程。重新导入工程后，若调整尺寸或色卡，将以保存的图纸重新取样。</p>
+<p class="note">快捷键　V 移动　B 画笔　E 擦除　I 取色　⌘/Ctrl + Z 撤销。<br>程序只在本机处理图片。MARD 为社区参考值，优肯 M 采用品牌 RGB 表。请按实物色卡选豆。</p>
+<div class="actions"><button id="restore">载入橘猫示例</button><button class="primary" data-close>开始拼豆</button></div>
+<p style="margin-top:16px;font-size:12px">豆格 2.0.1 · 特里智办　代码 MIT · 色卡 © 2026 HansBug</p>
+</div></dialog>
+<dialog id="question" aria-labelledby="questionTitle">
+<header><h2 id="questionTitle">替换当前图纸？</h2></header>
+<div class="content"><p id="questionText">当前的修改和勾选进度会被清空。需要保留时，请先取消并导出工程。</p>
+<div class="actions"><button data-close autofocus>取消</button><button class="primary" id="accept">替换图纸</button></div>
+</div></dialog>
+<noscript>请使用支持 JavaScript 的现代浏览器打开豆格。</noscript>
+<script>
+'use strict'
+/*
+MIT License
+Copyright (c) 2026 Douge contributors
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Color tables from https://github.com/HansBug/pindou-color-data
+MIT License
+
+Copyright (c) 2026 HansBug
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this data and associated documentation files (the "Data"), to deal
+in the Data without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Data, and to permit persons to whom the Data is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Data.
+
+THE DATA IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE DATA OR THE USE OR OTHER DEALINGS IN THE
+DATA.
+*/
+
+const palettes = {"mard":{"label":"MARD 221","id":"mard-221-alfonse-doudou","blob":"81034bb01d7b4be25a27df4531af5948d7ff3f4c","clear":"H1","colors":{"A1":"#FAF5CD","A2":"#FCFED6","A3":"#FCFF92","A4":"#F7EC5C","A5":"#F0D83A","A6":"#FDA951","A7":"#FA8C4F","A8":"#FBDA4D","A9":"#F79D5F","A10":"#F47E38","A11":"#FEDB99","A12":"#FDA276","A13":"#FEC667","A14":"#F75842","A15":"#FBF65E","A16":"#FEFF97","A17":"#FDE173","A18":"#FCBF80","A19":"#FD7E77","A20":"#F9D666","A21":"#FAE393","A22":"#EDF878","A23":"#E4C8BA","A24":"#F3F6A9","A25":"#FDF785","A26":"#FFC734","B1":"#DFF13B","B2":"#64F343","B3":"#A1F586","B4":"#5FDF34","B5":"#39E158","B6":"#64E0A4","B7":"#3EAE7C","B8":"#1D9B54","B9":"#2A5037","B10":"#9AD1BA","B11":"#627032","B12":"#1A6E3D","B13":"#C8E87D","B14":"#ABE84F","B15":"#305335","B16":"#C0ED9C","B17":"#9EB33E","B18":"#E6ED4F","B19":"#26B78E","B20":"#CBECCF","B21":"#18616A","B22":"#0A4241","B23":"#343B1A","B24":"#E8FAA6","B25":"#4E846D","B26":"#907C35","B27":"#D0E0AF","B28":"#9EE5BB","B29":"#C6DF5F","B30":"#E3FBB1","B31":"#B4E691","B32":"#92AD60","C1":"#F0FEE4","C2":"#ABF8FE","C3":"#A2E0F7","C4":"#44CDFB","C5":"#06AADF","C6":"#54A7E9","C7":"#3977CA","C8":"#0F52BD","C9":"#3349C3","C10":"#3CBCE3","C11":"#2ADED3","C12":"#1E334E","C13":"#CDE7FE","C14":"#D5FCF7","C15":"#21C5C4","C16":"#1858A2","C17":"#02D1F3","C18":"#213244","C19":"#18869D","C20":"#1A70A9","C21":"#BCDDFC","C22":"#6BB1BB","C23":"#C8E2FD","C24":"#7EC5F9","C25":"#A9E8E0","C26":"#42ADCF","C27":"#D0DEF9","C28":"#BDCEE8","C29":"#364A89","D1":"#ACB7EF","D2":"#868DD3","D3":"#3554AF","D4":"#162D7B","D5":"#B34EC6","D6":"#B37BDC","D7":"#8758A9","D8":"#E3D2FE","D9":"#D5B9F4","D10":"#301A49","D11":"#BEB9E2","D12":"#DC99CE","D13":"#B5038D","D14":"#862993","D15":"#2F1F8C","D16":"#E2E4F0","D17":"#C7D3F9","D18":"#9A64B8","D19":"#D8C2D9","D20":"#9A35AD","D21":"#940595","D22":"#38389A","D23":"#EADBF8","D24":"#768AE1","D25":"#4950C2","D26":"#D6C6EB","E1":"#F6D4CB","E2":"#FCC1DD","E3":"#F6BDE8","E4":"#E8649E","E5":"#F0569F","E6":"#EB4172","E7":"#C53674","E8":"#FDDBE9","E9":"#E376C7","E10":"#D13B95","E11":"#F7DAD4","E12":"#F693BF","E13":"#B5026A","E14":"#FAD4BF","E15":"#F5C9CA","E16":"#FBF4EC","E17":"#F7E3EC","E18":"#F9C8DB","E19":"#F6BBD1","E20":"#D7C6CE","E21":"#C09DA4","E22":"#B38C9F","E23":"#937D8A","E24":"#DEBEE5","F1":"#FE9381","F2":"#F63D4B","F3":"#EE4E3E","F4":"#FB2A40","F5":"#E10328","F6":"#913635","F7":"#911932","F8":"#BB0126","F9":"#E0677A","F10":"#874628","F11":"#592323","F12":"#F3536B","F13":"#F45C45","F14":"#FCADB2","F15":"#D50527","F16":"#F8C0A9","F17":"#E89B7D","F18":"#D07F4A","F19":"#BE454A","F20":"#C69495","F21":"#F2B8C6","F22":"#F7C3D0","F23":"#ED806C","F24":"#E09DAF","F25":"#E84854","G1":"#FFE4D3","G2":"#FCC6AC","G3":"#F1C4A5","G4":"#DCB387","G5":"#E7B34E","G6":"#E3A014","G7":"#985C3A","G8":"#713D2F","G9":"#E4B685","G10":"#DA8C42","G11":"#DAC898","G12":"#FEC993","G13":"#B2714B","G14":"#8B684C","G15":"#F6F8E3","G16":"#F2D8C1","G17":"#77544E","G18":"#FFE3D5","G19":"#DD7D41","G20":"#A5452F","G21":"#B38561","H1":"#FFFFFF","H2":"#FBFBFB","H3":"#B4B4B4","H4":"#878787","H5":"#464648","H6":"#2C2C2C","H7":"#010101","H8":"#E7D6DC","H9":"#EFEDEE","H10":"#EBEBEB","H11":"#CDCDCD","H12":"#FDF6EE","H13":"#F4EDF1","H14":"#CED7D4","H15":"#9AA6A6","H16":"#1B1213","H17":"#F0EEEF","H18":"#FCFFF6","H19":"#F2EEE5","H20":"#96A09F","H21":"#F8FBE6","H22":"#CACAD2","H23":"#9B9C94","M1":"#BBC6B6","M2":"#909994","M3":"#697E81","M4":"#E0D4BC","M5":"#D1CCAF","M6":"#B0AA86","M7":"#B0A796","M8":"#AE8082","M9":"#A68862","M10":"#C4B3BB","M11":"#9D7693","M12":"#644B51","M13":"#C79266","M14":"#C27563","M15":"#747D7A"}},"artkal":{"label":"优肯 M 221","id":"artkal-m-221-official","blob":"f3cd006f99e95b14e7d8522fde31124a1b4b03b7","clear":"MH1","colors":{"MA1":"#FFF6D4","MA2":"#F6F9E5","MA3":"#FFFBAA","MA4":"#FFDF58","MA5":"#FECF4D","MA6":"#FFA80C","MA7":"#FF8837","MA8":"#EAC431","MA9":"#F1AA8F","MA10":"#FF8F42","MA11":"#FFE1A1","MA12":"#F4B39C","MA13":"#FFB100","MA14":"#FF6510","MA15":"#DAF05C","MA16":"#F9FBBE","MA17":"#FFD976","MA18":"#FFCA9A","MA19":"#EC7A92","MA20":"#E5BE55","MA21":"#FFE596","MA22":"#F7E898","MA23":"#F0CBB1","MA24":"#F5FCD1","MA25":"#F6D487","MA26":"#FFCB4B","MB1":"#D2E318","MB2":"#79CD41","MB3":"#82D7A1","MB4":"#65DF4F","MB5":"#5FC873","MB6":"#49D1AE","MB7":"#009696","MB8":"#08774F","MB9":"#183823","MB10":"#83CFC3","MB11":"#5A6A27","MB12":"#045F45","MB13":"#E2FFB3","MB14":"#9DD12E","MB15":"#254B3C","MB16":"#D0FCAD","MB17":"#8CA12A","MB18":"#D2D958","MB19":"#49BCA9","MB20":"#E8FDEC","MB21":"#188B81","MB22":"#0C5C5B","MB23":"#3D461B","MB24":"#EAFCB6","MB25":"#538771","MB26":"#8A7A40","MB27":"#D2DEB6","MB28":"#9FF4C2","MB29":"#BBD747","MB30":"#F5FFE6","MB31":"#BFE1C2","MB32":"#9FBA5C","MC1":"#D5E3DE","MC2":"#BBF1F4","MC3":"#73C0DF","MC4":"#33B3E1","MC5":"#00A3CA","MC6":"#58A0D9","MC7":"#0588CC","MC8":"#005F9E","MC9":"#086FB9","MC10":"#52B4E0","MC11":"#00A9B9","MC12":"#1C375A","MC13":"#CEE0F0","MC14":"#EBF5F4","MC15":"#00AAAD","MC16":"#004C7D","MC17":"#5BD4F6","MC18":"#36515C","MC19":"#0F909D","MC20":"#0084B7","MC21":"#DDECFA","MC22":"#84BAC2","MC23":"#CBDBDB","MC24":"#88BDE2","MC25":"#B3ECE0","MC26":"#3E9EBF","MC27":"#E9F0F3","MC28":"#C2CDE3","MC29":"#586B8F","MD1":"#7292E2","MD2":"#6E8CCC","MD3":"#13419A","MD4":"#1E3175","MD5":"#B850B2","MD6":"#AD92E9","MD7":"#5F2D91","MD8":"#D7CDF1","MD9":"#BDB2E6","MD10":"#251B58","MD11":"#A2BBE7","MD12":"#CF8BBE","MD13":"#B80096","MD14":"#A137A7","MD15":"#4A388A","MD16":"#DCE8F6","MD17":"#AECEF0","MD18":"#B38EDB","MD19":"#E8D2EA","MD20":"#B460C3","MD21":"#842A94","MD22":"#4B5E9E","MD23":"#D6D2E2","MD24":"#7776D1","MD25":"#3837A8","MD26":"#DDC8DD","ME1":"#FDD6C9","ME2":"#FFD8F4","ME3":"#FFA0C3","ME4":"#F67AAB","ME5":"#DA5B95","ME6":"#FF4B78","ME7":"#9E156B","ME8":"#FFE1E6","ME9":"#F378CA","ME10":"#BE316D","ME11":"#FFE8DA","ME12":"#FFA5C6","ME13":"#B53883","ME14":"#FFDDC7","ME15":"#E5C6D0","ME16":"#F9F2EB","ME17":"#E7DCE6","ME18":"#FFD3E6","ME19":"#FFD5EC","ME20":"#F3DCE8","ME21":"#BD9CA3","ME22":"#C578A5","ME23":"#A37A9B","ME24":"#F4E8FF","MF1":"#FF7F67","MF2":"#FF5D46","MF3":"#E3564A","MF4":"#C7270D","MF5":"#BE0A27","MF6":"#83411E","MF7":"#730037","MF8":"#AB0022","MF9":"#DE7995","MF10":"#AB613C","MF11":"#5C2929","MF12":"#F34461","MF13":"#C64239","MF14":"#FFA5BB","MF15":"#BC0018","MF16":"#FFD7CB","MF17":"#F19D8A","MF18":"#DC7B45","MF19":"#C74651","MF20":"#D8A89E","MF21":"#EB9DB9","MF22":"#FFD4D4","MF23":"#EA8474","MF24":"#F7C1C5","MF25":"#FC5768","MG1":"#FFE7C8","MG2":"#FFD6C3","MG3":"#EEB694","MG4":"#D9A58C","MG5":"#F49630","MG6":"#F19937","MG7":"#AC745B","MG8":"#694A42","MG9":"#F7CC9D","MG10":"#C7832F","MG11":"#D3C391","MG12":"#E6B986","MG13":"#C67B4F","MG14":"#8D6242","MG15":"#F6F7E2","MG16":"#F2E7D7","MG17":"#786562","MG18":"#FEF5EB","MG19":"#F0AB47","MG20":"#AE6949","MG21":"#BF8C6E","MH1":"#FFFFFF00","MH2":"#FFFFFF","MH3":"#9B9B9B","MH4":"#6D6D6D","MH5":"#4D4D4D","MH6":"#3A3A3A","MH7":"#000000","MH8":"#FFF0F1","MH9":"#E3E6DF","MH10":"#E2E0E7","MH11":"#BCB8B5","MH12":"#F7F3E1","MH13":"#EADDC8","MH14":"#B8C8C5","MH15":"#99ABAC","MH16":"#444236","MH17":"#FAFBF5","MH18":"#FEFEEE","MH19":"#FBF2E4","MH20":"#9EAEAD","MH21":"#FDFFF2","MH22":"#EDEDE7","MH23":"#B4B8A7","MM1":"#AEBBA8","MM2":"#729376","MM3":"#6A8890","MM4":"#BEB39D","MM5":"#B8B78C","MM6":"#B2AC93","MM7":"#BC9F94","MM8":"#968381","MM9":"#B39D88","MM10":"#B796A3","MM11":"#B096B9","MM12":"#685951","MM13":"#C79582","MM14":"#CA694F","MM15":"#929FA9"}}}
+
+// src/engine.js
+// All arrays in a plan are in row-major order. An empty string is an empty peg.
+const MAX_SIDE = 116, MAX_AUTO = 32, MAX_INKS = 48
+const clamp = (v, a, b) => Math.max(a, Math.min(v, b))
+const hex = rgb => '#' + rgb.map(n => Math.round(clamp(n, 0, 255)).toString(16).padStart(2, '0')).join('').toUpperCase()
+const unpack = color => color.slice(1, 7).match(/../g).map(pair => parseInt(pair, 16))
+const titleOf = id => id === 'free' ? '照片原色' : palettes[id].label
+
+// Oklab, D65. Distance in this space keeps neutral greys apart from muted colors.
+function lab(rgb) {
+  const [r, g, b] = rgb.map(v => v < 10.314 ? v / 3294.6 : ((v + 14.025) / 269.025) ** 2.4)
+  const l = Math.cbrt(.4122214708*r + .5363325363*g + .0514459929*b)
+  const m = Math.cbrt(.2119034982*r + .6806995451*g + .1073969566*b)
+  const s = Math.cbrt(.0883024619*r + .2817188376*g + .6299787005*b)
+  return [.2104542553*l + .793617785*m - .0040720468*s,
+          1.9779984951*l - 2.428592205*m + .4505937099*s,
+          .0259040371*l + .7827717662*m - .808675766*s]
+}
+const dist = (a,b) => (a[0]-b[0])**2 + 1.25*((a[1]-b[1])**2 + (a[2]-b[2])**2)
+function closestIndex(point, options) {
+  let best = Infinity, index = 0
+  for (let i=0; i<options.length; i++) {
+    const d = dist(point, options[i])
+    if (d < best) { best = d; index = i }
+  }
+  return index
+}
+const brands = Object.fromEntries(Object.entries(palettes).map(([key, p]) => {
+  const codes = Object.keys(p.colors).filter(c => c !== p.clear)
+  return [key, {codes, labs: codes.map(c => lab(unpack(p.colors[c])))}]
+}))
+// A custom size can have the exact same dimensions as either preset.
+// Projects written before 2.0.1 have no explicit selection.
+function sizeChoice({w,h,customSize}) {
+  return !customSize && w===h && (w===29 || w===58) ? w : 0
+}
+function checkConfig(cfg) {
+  if (!cfg || !['free','mard','artkal'].includes(cfg.brand) || typeof cfg.keepAlpha !== 'boolean')
+    throw Error('请选择有效的色卡和透明区域设置')
+  for (const n of [cfg.w, cfg.h]) {
+    if (!Number.isInteger(n) || n < 1 || n > MAX_SIDE) throw Error('宽和高都要填 1 到 116 之间的整数')
+  }
+  if (!Number.isInteger(cfg.limit) || cfg.limit < 2 || cfg.limit > MAX_AUTO)
+    throw Error('颜色上限要填 2 到 32 之间的整数')
+}
+
+// Center-crop without stretching. Use premultiplied color for transparent edges.
+function sampleImage(image, cfg) {
+  const {width, height, data} = image, {w, h, keepAlpha} = cfg
+  const stride = Math.min(width / w, height / h)
+  const x0 = (width - w*stride)/2, y0 = (height - h*stride)/2
+  const steps = clamp(Math.ceil(stride),1,Math.min(30,Math.max(10,Math.floor(1700/Math.max(w,h)))))
+  const result = []
+  for (let row=0; row<h; row++) for (let col=0; col<w; col++) {
+    let r=0, g=0, b=0, total=0, darkest=256, darkIndex=0
+    for (let j=0; j<steps; j++) {
+      const y = Math.min(height-1, Math.floor(y0 + stride*(row+(j+.5)/steps)))
+      for (let i=0; i<steps; i++) {
+        const x = Math.min(width-1, Math.floor(x0 + stride*(col+(i+.5)/steps)))
+        const p = (y*width+x)*4, alpha = data[p+3] / 255
+        const white = keepAlpha ? 0 : 255 * (1 - alpha)
+        const luma = .28*data[p]+.58*data[p+1]+.14*data[p+2]
+        if (alpha>.92 && luma<darkest) {darkest=luma; darkIndex=p}
+        total += keepAlpha ? alpha : 1
+        r += data[p]*alpha + white
+        g += data[p+1]*alpha + white
+        b += data[p+2]*alpha + white
+      }
+    }
+    if (total < steps*steps*.5) {result.push(null);continue}
+    // Recover narrow dark edges such as eyeglass frames lost in an average.
+    const contrast=(.28*r+.58*g+.14*b)/total-darkest
+    const weight=steps>=3 && Math.min(w,h)>29 && darkest<85 ?
+      clamp((contrast-62)/125,0,.48) : 0
+    result.push([r,g,b].map((v,k)=>v/total*(1-weight)+weight*data[darkIndex+k]))
+  }
+  return result
+}
+
+// Deterministic farthest-first seeding, Lloyd refinement, quantize centroids to stock,
+// then reassign every cell. Several source tones may share a single stock code.
+function generate(image, cfg) {
+  checkConfig(cfg)
+  const pixels = sampleImage(image, cfg), points = pixels.map(rgb => rgb && lab(rgb))
+  const first = points.find(Boolean), centers = first ? [first] : []
+  const mins = new Float64Array(points.length).fill(Infinity)
+  while (centers.length && centers.length < cfg.limit) {
+    let max = .00008, which = -1
+    for (let i=0; i<points.length; i++) if (points[i]) {
+      mins[i] = Math.min(mins[i], dist(points[i], centers[centers.length-1]))
+      if (mins[i]>max) {max=mins[i]; which=i}
+    }
+    if (which < 0) break
+    centers.push(points[which])
+  }
+  let means = []
+  for (let step=0; step<14 && centers.length; step++) {
+    const sums = centers.map(()=>[0,0,0,0])
+    for (let i=0; i<points.length; i++) if (points[i]) {
+      const s = sums[closestIndex(points[i], centers)], p = pixels[i]
+      s[0]+=p[0]; s[1]+=p[1]; s[2]+=p[2]; s[3]++
+    }
+    let drift = 0
+    means = sums.map(([r,g,b,n],i) => {
+      if (!n) return means[i] || pixels.find(Boolean)
+      const rgb = [r/n, g/n, b/n], next = lab(rgb)
+      drift += dist(centers[i],next)
+      centers[i] = next
+      return rgb
+    })
+    if (drift < 1e-9) break
+  }
+  const colors = {}, brand = brands[cfg.brand]
+  for (const avg of means) {
+    if (brand) {
+      const id = brand.codes[closestIndex(lab(avg), brand.labs)]
+      colors[id] = palettes[cfg.brand].colors[id]
+    } else if (!Object.values(colors).includes(hex(avg))) {
+      colors['P'+(Object.keys(colors).length+1)] = hex(avg)
+    }
+  }
+  const ids = Object.keys(colors), actual = Object.values(colors).map(c=>lab(unpack(c)))
+  const grid = points.map(p=>p ? ids[closestIndex(p,actual)] : '')
+  const used = new Set(grid)
+  for (const key of ids) if (!used.has(key)) delete colors[key]
+  return {cfg:{...cfg}, grid, colors, done:[]}
+}
+
+function tally(plan) {
+  const counts = new Map()
+  let total=0, complete=0
+  for (const id of plan.grid) if (id) {
+    counts.set(id,(counts.get(id)||0)+1)
+    total++
+  }
+  const items = Object.keys(plan.colors).map(id=>{
+    const qty = counts.get(id)||0, checked = plan.done.includes(id) && qty>0
+    if (checked) complete+=qty
+    return {id, color:plan.colors[id], qty, checked}
+  })
+  return {total, complete, items, used:items.filter(item=>item.qty>0)}
+}
+function orderByCount(plan) {
+  const sorted = tally(plan).items.sort((a,b)=>b.qty-a.qty)
+  plan.colors = Object.fromEntries(sorted.map(item=>[item.id,item.color]))
+  return plan
+}
+function lineCells(x1,y1,x2,y2,width) {
+  const dx=x2-x1, dy=y2-y1, steps=Math.max(Math.abs(dx),Math.abs(dy))
+  const out=[]
+  for (let n=0;n<=steps;n++) {
+    const t = steps ? n/steps : 0
+    out.push(Math.round(y1+dy*t)*width+Math.round(x1+dx*t))
+  }
+  return out
+}
+function colorCells(plan, indexes, code) {
+  if (code && !Object.hasOwn(plan.colors,code)) return false
+  const changed = new Set()
+  for (const i of indexes) {
+    if (i<0 || i>=plan.grid.length || plan.grid[i]===code) continue
+    changed.add(plan.grid[i]); changed.add(code); plan.grid[i]=code
+  }
+  if (changed.size) plan.done = plan.done.filter(id=>!changed.has(id))
+  return !!changed.size
+}
+function addInk(plan, code, color) {
+  const {brand}=plan.cfg
+  if (brand !== 'free' && (!brands[brand].codes.includes(code) || palettes[brand].colors[code]!==color))
+    throw Error('色号不在这张色卡中')
+  if (brand === 'free' && !/^#[0-9A-F]{6}$/i.test(color)) throw Error('颜色格式不正确')
+  const duplicate = Object.keys(plan.colors).find(k=>brand==='free' ? plan.colors[k]===color : k===code)
+  if (duplicate) return duplicate
+  if (tally(plan).used.length>=MAX_INKS) throw Error('已用满 48 色，请先擦掉一种颜色')
+  if (Object.keys(plan.colors).length>=MAX_INKS) {
+    const unused = tally(plan).items.find(i=>!i.qty)
+    delete plan.colors[unused.id]
+  }
+  if (brand==='free') {
+    let n=1
+    while (plan.colors['P'+n]) n++
+    code='P'+n
+  }
+  plan.colors[code]=color
+  return code
+}
+
+function clonePlan(p) {
+  return {cfg:{...p.cfg}, colors:{...p.colors}, grid:p.grid.slice(), done:p.done.slice()}
+}
+function planText(p) {
+  return JSON.stringify({format:'douge/1', ...clonePlan(p)})
+}
+// No photos, scripts, URLs or HTML in a project. Trust only known codes and colors.
+function parsePlan(text) {
+  if (text.length>400000) throw Error('工程文件过大')
+  const obj=JSON.parse(text)
+  if (obj?.format!=='douge/1') throw Error('请打开豆格导出的工程文件')
+  checkConfig(obj.cfg)
+  const {w,h,limit,brand,keepAlpha}=obj.cfg
+  const bad = () => {throw Error('工程数据不完整，请换一个文件')}
+  if (!obj.colors || Array.isArray(obj.colors) || typeof obj.colors!=='object' || Object.keys(obj.colors).length>MAX_INKS) bad()
+  const colors={}
+  for (const [id,color] of Object.entries(obj.colors)) {
+    if (typeof color!=='string' || !/^#[0-9A-F]{6}$/.test(color)) bad()
+    if (brand==='free' ? !/^P([1-9]|[1-3]\d|4[0-8])$/.test(id) :
+      !brands[brand].codes.includes(id) || palettes[brand].colors[id]!==color) bad()
+    colors[id]=color
+  }
+  if (!Array.isArray(obj.grid) || obj.grid.length!==w*h ||
+      !obj.grid.every(id=>typeof id==='string' && (!id || Object.hasOwn(colors,id)))) bad()
+  const used = new Set(obj.grid.filter(Boolean))
+  if (!Array.isArray(obj.done) || !obj.done.every(id=>used.has(id)) || new Set(obj.done).size!==obj.done.length) bad()
+  const cfg={w,h,limit,brand,keepAlpha}
+  if(obj.cfg.customSize===true) cfg.customSize=true
+  return {cfg, colors, grid:obj.grid, done:obj.done}
+}
+
+
+
+// src/example.js
+// Original 58-by-58 reference pattern. It is processed like any imported photo.
+function kitten() {
+  const n=58, data=new Uint8ClampedArray(n*n*4)
+  const map={s:'#80D4FA',c:'#FDFFFC',d:'#382331',o:'#FFA331',a:'#E56322',w:'#FFF0CE',
+    p:'#FF8882',r:'#EF3842',v:'#AC2443',y:'#FFDE46',b:'#355DDD',m:'#497FAB'}
+  const swatch=Object.fromEntries(Object.entries(map).map(([k,v])=>[k,[...unpack(v),255]]))
+  const dot=(x,y,k)=>{if(x>=0 && y>=0 && x<n && y<n)data.set(swatch[k],(y*n+x)*4)}
+  const box=(x,y,w,h,k)=>{for (let r=y;r<y+h;r++)for(let i=x;i<x+w;i++)dot(i,r,k)}
+  const ellipse=(x,y,rx,ry,k)=>{
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++) if (((i-x)/rx)**2+((j-y)/ry)**2<=1)dot(i,j,k)
+  }
+  const polygon=(k,...points)=>{
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+      let inside=false
+      for(let i=0,j=points.length-2; i<points.length; j=i,i+=2){
+        const ax=points[i],ay=points[i+1],bx=points[j],by=points[j+1]
+        if((ay>y)!==(by>y) && x < (bx-ax)*(y-ay)/(by-ay)+ax)inside=!inside
+      }
+      if(inside)dot(x,y,k)
+    }
+  }
+  box(0,0,58,58,'s')
+  function cloud(x,y){
+    ellipse(x,y,7,5,'c');ellipse(x-6,y+2,5,3,'c');ellipse(x+6,y+3,5,2,'c')
+    box(x-15,y+4,29,2,'c')
+  }
+  cloud(0,16);cloud(56,27);cloud(12,45)
+  function star(x,y,s) {
+    box(x-s,y,2*s+1,1,'c');box(x,y-s,1,2*s+1,'c')
+    if(s>1)box(x-1,y-1,3,3,'c')
+  }
+  star(5,8,2);star(26,5,1);star(49,16,2);star(34,9,1)
+  ellipse(45,6,4.6,4.6,'y')
+  box(37,7,7,2,'c');box(40,6,2,1,'c')
+  // Curled tail on the right.
+  ellipse(51,45,5,10,'d');ellipse(51,45,3.4,8.4,'o')
+  box(49,41,6,2,'a');box(48,46,7,2,'a')
+  // Shoulders and scarf tails.
+  ellipse(29,56,21,18,'d');ellipse(29,56,19.5,16.7,'o')
+  ellipse(27,56,12,13,'w')
+  polygon('d',13,39,2,43,7,48,1,52,16,53,23,45)
+  polygon('r',14,41,5,43,10,48,6,51,15,51,21,44)
+  polygon('d',11,37,46,35,45,43,28,54,13,45)
+  polygon('v',13,38,44,37,43,42,28,52,15,44)
+  polygon('r',14,37,43,36,41,42,28,49,16,44)
+  // Pointed ears and orange cheeks.
+  polygon('d',8,29,9,6,12,6,25,16,32,15,44,6,47,6,49,29)
+  polygon('o',10,26,11,8,12,8,24,17,33,17,44,8,46,8,47,26)
+  polygon('a',12,24,13,12,23,21);polygon('p',12,23,13,14,19,20)
+  polygon('a',35,20,44,11,45,22);polygon('p',37,20,43,14,45,22)
+  ellipse(28,28,21.7,15.7,'d');ellipse(28,28,20.1,14.1,'o')
+  // Remove the inner ear seams.
+  polygon('o',10,25,10,20,16,20,19,15,23,16,20,22)
+  polygon('o',33,18,37,15,42,20,46,19,46,26)
+  polygon('a',25,15,31,15,29,22,27,22)
+  polygon('a',18,16,22,15,24,21,22,21);polygon('a',34,15,38,16,34,21,32,21)
+  box(9,25,5,2,'a');box(9,29,4,2,'a')
+  box(43,25,5,2,'a');box(44,29,4,2,'a')
+  ellipse(28,36,13.5,6,'w');ellipse(28,32,5.2,5,'w')
+  ellipse(14,33,3.6,1.8,'p');ellipse(42,33,3.6,1.8,'p')
+  for (const x of [19,37]) {
+    ellipse(x,27.5,3.5,4.5,'d');box(x-2,25,3,3,'c');dot(x+1,30,'c')
+  }
+  box(26,31,5,2,'d');box(27,33,3,1,'d');dot(28,34,'d')
+  box(27,31,3,1,'p')
+  for (const f of [-1,1]){
+    dot(28+f,35,'d');box(28+3*f-1,36,3,1,'d');dot(28+5*f,35,'d')
+    box(28+21*f-3,32,7,1,'d');box(28+21*f-2,36,5,1,'d')
+  }
+  ellipse(28,48,3.6,3.6,'d');ellipse(28,48,2.65,2.65,'y')
+  dot(27,47,'c');box(28,49,1,3,'d')
+  box(0,53,58,5,'b');box(0,53,58,1,'d');box(0,54,58,1,'m')
+  for(const x of [15,41]) {
+    ellipse(x,52,6.6,4.9,'d');ellipse(x,52,5,3.6,'w')
+    box(x-2,53,1,3,'d');box(x+2,53,1,3,'d')
+  }
+  return {width:n,height:n,data}
+}
+
+
+// src/draw.js
+// The same renderer produces the live interface, its hit regions and the README previews.
+// All coordinates are CSS pixels. The DOM adapter supplies native focus and keyboard controls.
+const ink='#20252F', sub='#646A74', pale='#F3F4F5', line='#E5E6E8', sun='#FFCF39', paper='#FFFFFF'
+const family='Arial, "Alibaba PuHuiTi 3.0", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'
+const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+const paths={
+  import:'3 8 3 5 5 3 13 3|21 11 21 19 19 21 5 21 3 19 3 8|3 17 9 11 15 17 18 14 21 17|18 2 18 8|15 5 21 5',
+  save:'4 15 4 19 5 20 19 20 20 19 20 15|12 3 12 15|7 10 12 15 17 10',
+  undo:'9 5 4 10 9 15|4 10 14 10 17 11 19 13 20 16 20 19',
+  redo:'15 5 20 10 15 15|20 10 10 10 7 11 5 13 4 16 4 19',
+  pan:'12 2 12 22|2 12 22 12|9 5 12 2 15 5|9 19 12 22 15 19|5 9 2 12 5 15|19 9 22 12 19 15',
+  pen:'3 21 4 16 16 4 18 3 21 6 20 8 8 20 3 21|13 7 17 11',
+  pick:'14 5 19 10|17 7 21 3|15 6 18 3 20 3 21 4 21 6 18 9|13 8 4 17 4 19 3 21 5 20 7 20 16 11',
+  erase:'9 20 4 15 4 13 14 3 16 3 22 9 22 11 13 20 9 20|8 9 16 17|12 20 21 20',
+  check:'5 12 10 17 19 7', prev:'15 6 9 12 15 18', next:'9 6 15 12 9 18',
+  down:'6 9 12 15 18 9', plus:'5 12 19 12|12 5 12 19', minus:'5 12 19 12',
+  sliders:'3 6 9 6|13 6 21 6|3 17 13 17|17 17 21 17|9 3 13 3 13 9 9 9 9 3|13 14 17 14 17 20 13 20 13 14',
+  lock:'5 10 19 10 19 21 5 21 5 10|8 10 8 7 9 4 12 3 15 4 16 7 16 10|12 14 12 17',
+  grid:'3 3 21 3 21 21 3 21 3 3|3 12 21 12|12 3 12 21',
+  reset:'4 9 4 4 9 4|15 4 20 4 20 9|20 15 20 20 15 20|9 20 4 20 4 15'
+}
+function brush(c) {
+  function rect(x,y,w,h,r,fill,border,lw=1) {
+    c.beginPath()
+    if (r) c.roundRect(x,y,w,h,r)
+    else c.rect(x,y,w,h)
+    if(fill){c.fillStyle=fill;c.fill()}
+    if(border){c.lineWidth=lw;c.strokeStyle=border;c.stroke()}
+  }
+  function dot(x,y,r,fill) { c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=fill;c.fill() }
+  function rule(x,y,u,v,color=line,lw=1) {
+    c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.strokeStyle=color;c.lineWidth=lw;c.stroke()
+  }
+  function txt(str,x,y,size=14,bold=500,color=ink,align='left',max=3000) {
+    c.font=(Math.round(bold/100)*100)+' '+size+'px '+family
+    c.fillStyle=color;c.textAlign=align;c.textBaseline='middle'
+    c.fillText(String(str),x,y,max)
+  }
+  function icon(name,x,y,size=18,color=ink,weight=2) {
+    const z=size/24
+    c.save();c.translate(x-size/2,y-size/2);c.scale(z,z)
+    c.beginPath();c.lineCap='round';c.lineJoin='round'
+    for (const part of paths[name].split('|')) {
+      const a=part.split(' ').map(Number)
+      c.moveTo(a[0],a[1])
+      for(let i=2;i<a.length;i+=2) c.lineTo(a[i],a[i+1])
+    }
+    c.lineWidth=weight;c.strokeStyle=color;c.stroke();c.restore()
+  }
+  function logo(x,y,k) {
+    c.save();c.translate(x,y);c.rotate(-.14)
+    ;['#FF5D37','#365BF3',sun,ink].forEach((b,i)=>{
+      const xx=(i%2-.5)*k, yy=((i>>1)-.5)*k
+      dot(xx,yy,.474*k,b);dot(xx,yy,.155*k,paper)
+    })
+    c.restore()
+  }
+  return {dot,rect,rule,txt,icon,logo}
+}
+
+function createView(image=kitten(), cfg={w:58,h:58,limit:12,brand:'mard',keepAlpha:true}) {
+  const plan = orderByCount(generate(image,cfg))
+  return {plan, tool:'pan', active:Object.keys(plan.colors)[0] || '', filter:'', page:0,
+    name:'晴天小橘', demo:true, labels:false, zoom:1, dx:0, dy:0, undo:[], redo:[], dirty:false,
+    hover:'', pointer:null, cursor:null}
+}
+function metrics(width, height) {
+  const small=width<900, narrow=width<370, gutter=small ? (narrow?8:12) : 26
+  const frame=Math.min(width-2*gutter,small ? 620 : 1240), left=(width-frame)/2
+  const top=small ? 128 : 100, rail=width<1130 ? 326 : 364
+  const ww=small ? frame : frame-rail-20
+  const wh=small ? ww+105 : clamp(height-150,658,902)
+  const px=small?left:left+ww+20, pw=small?frame:rail
+  const py=small?top+wh+12:top+232, ph=small?0:wh-232
+  let rows=small?4:Math.floor((ph-152)/54)
+  rows=clamp(rows,small?4:5,6)
+  const panel=small?106+rows*60+54:ph
+  return {small,narrow,frame,left,top,ww,wh,px,pw,py,ph:panel,rows,height:py+panel+(small?54:50)}
+}
+function fitGrid(view, area) {
+  const {w,h}=view.plan.cfg, {x,y,width,height}=area
+  const unit=Math.min(width/w,height/h), d=unit*view.zoom
+  const mx=Math.max(0,(d*w-width)/2), my=Math.max(0,(d*h-height)/2)
+  view.dx=clamp(view.dx,-mx,mx);view.dy=clamp(view.dy,-my,my)
+  return {x:x+(width-d*w)/2+view.dx,y:y+(height-d*h)/2+view.dy,d,unit,w,h,area}
+}
+function cellAt(layout,x,y) {
+  const g=layout.grid, a=g.area
+  if(x<a.x || y<a.y || x>=a.x+a.width || y>=a.y+a.height) return null
+  const col=Math.floor((x-g.x)/g.d),row=Math.floor((y-g.y)/g.d)
+  return col<0 || col>=g.w || row<0 || row>=g.h ? null : [col,row]
+}
+function zoomView(view, grid, factor, x, y) {
+  const z=clamp(factor,1,24), ratio=z/view.zoom, a=grid.area
+  const vx=(x ?? (a.x+a.width/2))-a.x-a.width/2
+  const vy=(y ?? (a.y+a.height/2))-a.y-a.height/2
+  view.dx=vx+(view.dx-vx)*ratio; view.dy=vy+(view.dy-vy)*ratio
+  view.zoom=z
+  return fitGrid(view,a)
+}
+function lightText(color) {
+  const [r,g,b]=unpack(color)
+  return .299*r+.587*g+.114*b<145
+}
+
+function drawBoard(c, s, g, small) {
+  const {plan,filter,labels}=s, {x,y,d,w,h,area:a}=g, {dot,rect,rule,txt}=brush(c)
+  const visible={x:Math.max(x,a.x),y:Math.max(y,a.y),w:Math.min(w*d,a.width),h:Math.min(h*d,a.height)}
+  const v=visible
+  c.save()
+  c.shadowColor='#29261C16';c.shadowBlur=13;c.shadowOffsetY=4
+  rect(v.x-5,v.y-5,v.w+10,v.h+10,6,paper)
+  c.restore()
+  const lowX=Math.max(0,Math.floor((v.x-x)/d)), highX=Math.min(w,Math.ceil((v.x+v.w-x)/d))
+  const lowY=Math.max(0,Math.floor((v.y-y)/d)), highY=Math.min(h,Math.ceil((v.y+v.h-y)/d))
+  c.save()
+  rect(v.x,v.y,v.w,v.h,0,'#DFE1E3');c.clip()
+  const textColor=Object.fromEntries(Object.entries(plan.colors).map(([id,color])=>[id,lightText(color)?paper:'#141414']))
+  const dim=filter && lightText(plan.colors[filter]) ? "#E1E3E5" : "#343846"
+  const labelSize=clamp(d*.42,7.5,20)
+  for(let j=lowY;j<highY;j++) for(let i=lowX;i<highX;i++){
+    const id=plan.grid[j*w+i], col=plan.colors[id], X=x+i*d, Y=y+j*d, m=X+d/2, n=Y+d/2
+    const muted=filter && id!==filter
+    c.fillStyle=muted?dim:!id?((i+j)%2?'#FBFBFC':'#E8E9EC'):col
+    c.fillRect(X,Y,d+.4,d+.4)
+    if (!id || muted) continue
+    if (labels && d>=14) {
+      txt(id,m,n+.25,labelSize,700,textColor[id],'center',d*.94)
+    } else if (d>4) {
+      // Recessed bead holes stay legible without covering the image.
+      const rad=d*.135
+      dot(m,n+rad*.35,rad*1.06,'#FFFFFF48')
+      dot(m,n,rad,'#20202F45')
+      if (d>13) {
+        c.strokeStyle='#FFFFFF40';c.lineWidth=d*.045;c.beginPath()
+        c.arc(m,n,d*.435,Math.PI*1.08,Math.PI*1.53);c.stroke()
+      }
+    }
+  }
+  function ticks(i,vertical){
+    const split=i>0 && i%29===0, major=i%5===0
+    const width=split?1.35:major?.76:.48
+    const color=split?'#18213380':major?'#15233239':'#15192B23'
+    if(vertical) rule(x+i*d,v.y,x+i*d,v.y+v.h,color,width)
+    else rule(v.x,y+i*d,v.x+v.w,y+i*d,color,width)
+  }
+  for(let i=lowX;i<=highX;i++) ticks(i,true)
+  for(let i=lowY;i<=highY;i++) ticks(i,false)
+  const pointer=s.cursor||s.pointer
+  if(pointer){
+    const xx=x+pointer[0]*d,yy=y+pointer[1]*d
+    rect(xx,yy,d,d,0,null,paper,3)
+    rect(xx,yy,d,d,0,null,ink,1.3)
+  }
+  c.restore()
+  rect(v.x,v.y,v.w,v.h,0,null,'#26293729')
+  const increment=d<4.7?10:5
+  function axis(from,to,pos,mx,vertical) {
+    for(let i=from;i<to;i++){
+      if(i!==0 && i!==mx-1 && ((i+1)%increment!==0 || i>mx-1-17/d || i<17/d))continue
+      if(i===mx-1 && mx>1 && (mx-1)*d<17)continue
+      const u=pos+(i+.5)*d
+      if(u<(vertical?v.y:v.x)||u>(vertical?v.y+v.h:v.x+v.w))continue
+      txt(i+1,vertical?v.x-(small?14:18):u,vertical?u:v.y-(small?13:16),small?9:10.5,500,'#737884','center')
+    }
+  }
+  axis(lowX,highX,x,w,false);axis(lowY,highY,y,h,true)
+}
+
+// Controls are laid out here once. This keeps accessible HTML button targets aligned at every size.
+function drawApp(c,width,screenHeight,s) {
+  const {small,narrow,frame,left,top,ww,wh,px,pw,py,ph,rows,height} = metrics(width,screenHeight)
+  const {plan,tool}=s,{cfg}=plan
+  const {txt,dot,rect,rule,icon,logo}=brush(c)
+  const buttons=[], stats=tally(plan), right=left+frame
+  const add=(id,label,x,y,w,h,disabled=false,selected=null)=>{
+    buttons.push({id,label,x,y,w,h,disabled,selected})
+  }
+  const card=(x,y,w,h)=>{
+    rect(x,y+2,w,h,16,'#1C1D2710')
+    rect(x,y,w,h,16,paper,'#20252F18')
+  }
+  const pill=(x,y,w,h,label,bg,fg,sz=13)=>{
+    rect(x,y,w,h,h/2,bg)
+    txt(label,x+w/2,y+h/2+.25,sz,650,fg,'center',w-8)
+  }
+  rect(0,0,width,height,0,'#F5F5F1')
+  const head=small?64:76, cy=head/2
+  rect(0,0,width,head,0,paper)
+  rule(0,head,width,head,'#E3E4DE')
+  logo(left+(small?17:20),cy,small?14:17)
+  txt('豆格',left+(small?39:48),cy+1,small?21:25,850,ink)
+  if(!small){
+    txt('DOUGE',left+108,cy+2,14,800,ink)
+    rule(left+180,cy-10,left+180,cy+10,'#DEDFE3')
+    txt('拼豆图纸',left+199,cy+1,14,550,sub)
+  }
+  const btnW=small?(narrow?70:82):124
+  function headButton(id,label,x,style,glyph) {
+    rect(x,cy-(small?19:21),btnW,small?38:42,11,style,style===paper?'#D6D9DE':null,1.2)
+    icon(glyph,x+(small?18:23),cy,small?16:19,ink)
+    txt(label,x+(small?btnW/2+10:74),cy+.6,small?13:15,700,ink,'center')
+    add(id,label,x,cy-22,btnW,44)
+  }
+  headButton('save',small?'导出':'导出图纸',right-btnW,sun,'save')
+  const imp=right-2*btnW-(small?7:12)
+  headButton('import',small?'导入':'导入照片',imp,paper,'import')
+  const helpX=imp-(small?24:103)
+  dot(helpX,cy,9,sub);dot(helpX,cy,7.6,paper);txt('?',helpX,cy+.6,13,750,sub,'center')
+  if(!small)txt('使用说明',helpX+17,cy+.5,14,550,sub)
+  add('help','使用说明与示例',helpX-21,cy-22,small?42:106,44)
+
+  if(small){
+    const yy=96
+    rect(left,yy-22,frame,44,12,paper,'#E0E1DB')
+    icon('grid',left+19,yy,16)
+    txt(cfg.w+' × '+cfg.h,left+34,yy+1,13,700,ink,'left',61)
+    rule(left+100,yy-8,left+100,yy+8)
+    txt(titleOf(cfg.brand),left+112,yy+.5,13,600,ink,'left',Math.min(89,frame-178))
+    if(frame>=341)txt('最多 '+cfg.limit+' 色',left+205,yy+.5,12,500,sub)
+    icon('sliders',right-48,yy,16)
+    txt('设置',right-11,yy+.5,13,650,ink,'right')
+    add('settings','图纸设置',left,yy-22,frame,44)
+  }else{
+    card(px,top,pw,214)
+    txt('图纸设置',px+20,top+31,18,750)
+    icon('sliders',right-74,top+31,16,sub)
+    txt('调整',right-20,top+32,14,600,sub,'right')
+    add('settings','调整图纸设置',right-99,top+7,90,45)
+    const opt=(pw-40)/3
+    const selectedSize=sizeChoice(cfg), custom=selectedSize===0
+    rect(px+18,top+58,pw-36,65,11,'#F4F4F1')
+    ;[[29,'一块板'],[58,'四块板'],[0,'自定义']].forEach(([n,t],i)=>{
+      const on=n===selectedSize
+      const x=px+20+i*opt
+      if(on)rect(x+1,top+61,opt-2,59,9,sun)
+      txt(t,x+opt/2,top+80,14,700,on?ink:'#535863','center')
+      txt(n?n+' × '+n:custom?cfg.w+' × '+cfg.h:'设置宽高',x+opt/2,top+102,12,550,on?ink:sub,'center')
+      add('preset'+n,t,x,top+59,opt,63,false,on)
+    })
+    const aw=(pw-47)*.59
+    ;[['brand','品牌色卡',titleOf(cfg.brand),px+18,aw],['limit','配色上限',cfg.limit+' 色',px+29+aw,pw-47-aw]].forEach(([id,title,value,x,bw])=>{
+      txt(title,x+2,top+143,12.5,500,sub)
+      rect(x,top+156,bw,41,9,paper,'#DADDE2')
+      txt(value,x+13,top+177,14,650,ink,'left',bw-36)
+      icon('down',x+bw-18,top+176,15,sub)
+      add(id,title+' '+value,x,top+154,bw,45)
+    })
+  }
+  card(left,top,ww,wh)
+  const bar=small?54:62, bottom=small?48:54, bottomY=top+wh-bottom
+  const bY=top+bar/2
+  const labels=['移动','画笔','擦除','取色'], toolIds=['pan','pen','erase','pick']
+  const tw=small ? Math.min(74,(ww-98)/4) : Math.min(92,(ww-130)/4)
+  const pad=small?6:14
+  toolIds.forEach((id,i)=>{
+    const x=left+pad+tw*i,on=tool===id
+    if(on)rect(x,bY-18,tw-2,36,9,ink)
+    const fg=on?paper:sub
+    icon(id,x+(tw<60?tw/2-1:tw/2-19),bY,small?17:18,fg)
+    if(tw>=60)txt(labels[i],x+tw/2+10,bY+1,small?13:14,650,fg,'center')
+    if(id==='pen' && on && s.active)dot(x+tw-6,bY-13,4.5,plan.colors[s.active])
+    add(id,labels[i],x,bY-22,tw,44,false,on)
+  })
+  const end=left+ww-(small?3:12)
+  ;['undo','redo'].forEach((id,i)=>{
+    const enabled=s[id].length>0,x=end-44*(2-i)
+    icon(id,x+22,bY,20,enabled?ink:'#B1B6BF')
+    add(id,i?'重做':'撤销',x,bY-22,44,44,!enabled)
+  })
+  const bodyH=wh-bar-bottom
+  rect(left+.5,top+bar,ww-1,bodyH,0,'#EFF0EC')
+  for (let y=top+bar+8;y<bottomY-3;y+=16) for(let x=left+9;x<left+ww-3;x+=16)
+    dot(x,y,.85,'#242C421F')
+  rule(left,top+bar,left+ww,top+bar)
+  rule(left,bottomY,left+ww,bottomY)
+  const margin=small?23:39
+  const area={x:left+margin+(small?5:4),y:top+bar+margin+(small?5:4),width:ww-2*margin,height:bodyH-2*margin}
+  const grid=fitGrid(s,area)
+  drawBoard(c,s,grid,small)
+  const by=bottomY+bottom/2
+  const suffix=small?'':'格'
+  const meta=s.cursor||s.pointer
+  const zoomX=left+ww-(small?7:13)
+  const labelX=zoomX-(small?188:210)
+  const a=left+(small?12:20)
+  const infoW=labelX-a-(small?44:56)
+  if(tool==='pen') {
+    dot(a+7,by,7,plan.colors[s.active]||'#DDDDDD')
+    txt(s.active ? s.active+(infoW>80?'  换色':'') : '选颜色',a+20,by+.5,13,700,ink,'left',Math.max(infoW-20,28))
+    add('swap','更换画笔颜色',a,by-22,infoW,44)
+  }else if(meta){
+    txt((meta[0]+1)+', '+(meta[1]+1)+'  '+(plan.grid[meta[1]*cfg.w+meta[0]]||'空格'),a,by+1,13,600,ink,'left',infoW)
+  }else if(s.filter){
+    txt('只看 '+s.filter+'  ×',a,by+1,13,650,ink,'left',infoW)
+    add('unfilter','取消高亮',a,by-22,infoW,44)
+  }else{
+    const name=s.name.length>15?s.name.slice(0,13)+'…':s.name
+    if(s.demo && infoW>93) {
+      pill(a,by-11,39,22,'示例','#FFF2C2','#725100',11)
+      txt(name,a+47,by+.5,13,600,ink,'left',infoW-47)
+    } else txt(name,a,by+.5,13,600,ink,'left',infoW)
+    if(!small && infoW>260)txt(cfg.w+' × '+cfg.h+' '+suffix,a+Math.min(155,infoW-86),by+.5,13,500,sub)
+  }
+  txt('色号',labelX-7,by+.5,13,550,sub,'right')
+  rect(labelX,by-10,33,20,10,s.labels?ink:'#D5D8DE')
+  dot(labelX+(s.labels?23:10),by,7,paper)
+  add('labels','显示色号',labelX-40,by-22,80,44,false,s.labels)
+  const spacing=small?0:6
+  for (const [id,k,xx,active] of [['minus','缩小',zoomX-122-spacing*2,s.zoom>1],['plus','放大',zoomX-22,s.zoom<24]]) {
+    icon(id,xx,by,18,active?ink:'#A1A6AD')
+    add(id,k,xx-22,by-22,44,44,!active)
+  }
+  txt(Math.round(s.zoom*100)+'%',zoomX-72-spacing,by+1,13,650,ink,'center',51)
+  add('reset','还原比例',zoomX-100-spacing*2,by-22,56+spacing*2,44)
+  drawInventory()
+  function drawInventory(){
+    card(px,py,pw,ph)
+    const inset=small?13:18, x=px+inset, bound=px+pw-inset
+    txt(tool==='pen'?'画笔颜色':'用豆清单',x,py+30,small?16:18,750)
+    txt(stats.used.length+' 色',x+(small?79:88),py+31,13,550,sub)
+    icon('plus',bound-43,py+30,15)
+    txt('选色',bound,py+31,14,650,ink,'right')
+    add('pickInk','从色卡选颜色',bound-68,py+8,76,44)
+    txt('已拼 '+fmt(stats.complete)+' / '+fmt(stats.total)+' 颗',x,py+61,13,550,sub)
+    const pct=stats.total?stats.complete/stats.total:0, pwidth=pw-inset*2
+    txt((pct===1?100:Math.floor(pct*100))+'%',bound,py+61,13,650,ink,'right')
+    rect(x,py+75,pwidth,6,3,'#EDEEEA')
+    if(pct)rect(x,py+75,Math.max(pwidth*pct,5),6,3,sun)
+    const step=(ph-96-52)/rows, bw=(pwidth-8)/2
+    const per=rows*2,pages=Math.max(1,Math.ceil(stats.items.length/per))
+    s.page=clamp(s.page,0,pages-1)
+    if(!stats.items.length) {
+      txt('图纸是空的',px+pw/2,py+ph/2-8,17,700,ink,'center')
+      txt('点「选色」开始画第一颗豆子',px+pw/2,py+ph/2+22,13,500,sub,'center')
+    }
+    stats.items.slice(s.page*per,s.page*per+per).forEach((item,i)=>{
+      const {id,color,qty,checked}=item
+      const bx=x+(i%2)*(bw+8), by=py+94+(Math.floor(i/2)+.5)*step
+      const current=tool==='pen'?s.active===id:s.filter===id
+      const bh=Math.min(step-6,57)
+      rect(bx,by-bh/2,bw,bh,10,current?'#FFF7DB':checked?'#F1F2EF':'#F8F8F6',current?'#C68F00':null,1.5)
+      const r=small?13:14, bx0=bx+(bw<137?20:24), leftText=bx0+r+9
+      dot(bx0,by,r+1,'#14192222');dot(bx0,by,r,color);dot(bx0,by,r*.34,'#00000016');dot(bx0,by,r*.25,paper)
+      txt(id,leftText,by-8,14,700,ink,'left',bw-(leftText-bx)-35)
+      txt(fmt(qty)+' 颗',leftText,by+10,11.8,500,sub,'left',bw-(leftText-bx)-35)
+      const cb=bx+bw-21
+      rect(cb-9,by-9,18,18,5,checked?ink:paper,checked?ink:'#B4B9C0',1.3)
+      if(checked)icon('check',cb,by,15,paper,2.7)
+      const th=Math.min(step,60)
+      add('color:'+id,(tool==='pen'?'选用 ':'高亮 ')+id+'，'+qty+' 颗',bx,by-th/2,bw-43,th,false,current)
+      add('done:'+id,'标记 '+id+' 已拼',bx+bw-43,by-th/2,44,th,!qty,checked)
+    })
+    const bottom=py+ph-26
+    if(pages>1){
+      icon('prev',bound-104,bottom,17,s.page?ink:'#B4B6BB')
+      icon('next',bound-6,bottom,17,s.page+1<pages?ink:'#B4B6BB')
+      txt((s.page+1)+' / '+pages,bound-55,bottom+1,13,600,sub,'center')
+      add('prev','上一页',bound-126,bottom-22,44,44,s.page===0)
+      add('next','下一页',bound-28,bottom-22,44,44,s.page===pages-1)
+    }
+    const hint=s.filter?'取消高亮 ×': tool==='pen'?'点色块换画笔':tool==='pick'?'点图纸取色':'点色块高亮，勾选已拼'
+    txt(hint,x,bottom+1,12.5,550,s.filter?ink:sub,'left',pwidth-(pages>1?130:0))
+    if(s.filter)add('clear','显示所有颜色',x,bottom-22,pwidth-(pages>1?130:0),44)
+  }
+  const yy=py+ph+24
+  icon('lock',left+8,yy,15,sub)
+  txt('照片仅在本机处理',left+21,yy+.5,12.5,500,sub)
+  const msg=cfg.brand==='free'?'P 编号仅用于本图':'色差请以实物色卡为准'
+  txt(msg,right,yy+.5,12.5,500,sub,'right')
+  return {height,buttons,grid,rows}
+}
+
+
+// src/actions.js
+// Changes are recorded per stroke, rather than per pointer sample.
+function snapshot(s) {
+  return {plan:clonePlan(s.plan),active:s.active,dirty:s.dirty}
+}
+function commit(s,before) {
+  s.undo.push(before)
+  if(s.undo.length>48)s.undo.shift()
+  s.redo=[]
+  s.dirty=true
+}
+function backOrForward(s,dir) {
+  if (!s[dir].length) return
+  const other=dir==='undo'?'redo':'undo'
+  s[other].push(snapshot(s))
+  const cfg=s.plan.cfg
+  Object.assign(s,s[dir].pop())
+  // Changing size tabs without resampling does not belong to the drawing history.
+  s.plan.cfg=cfg
+  s.filter=''; s.pointer=null; s.page=0
+  if(s.tool==='pen' && !s.active)s.tool='pan'
+}
+function chooseBrush(s,code,rows) {
+  if (!s.plan.colors[code])return
+  s.tool='pen';s.active=code;s.filter=''
+  s.page=Math.max(0,Math.floor(Object.keys(s.plan.colors).indexOf(code)/(rows*2)))
+}
+function highlight(s,code) {
+  s.tool='pan'
+  s.filter=s.filter===code?'':code
+}
+function setLabels(s,grid,on) {
+  s.labels=on
+  if (on && grid.d<22) zoomView(s,grid,Math.max(s.zoom,22.1/grid.unit))
+}
+// Reusable actions have no DOM dependency; tests exercise the actual editor state machine.
+function perform(s,layout,command) {
+  const [id,key]=command.split(':'), g=layout.grid
+  if(['pan','pen','erase','pick'].includes(id)){
+    if (id==='pen') {
+      if (!s.active) return 'pickInk'
+      chooseBrush(s,s.filter||s.active,layout.rows)
+    } else { s.tool=id; s.filter='' }
+    return
+  }
+  switch(id) {
+    case 'undo': case 'redo': backOrForward(s,id);break
+    case 'plus': case 'minus':
+      zoomView(s,g,s.zoom*(id==='plus'?1.6:1/1.6))
+      if (s.zoom*g.unit<14)s.labels=false
+      break
+    case 'reset': zoomView(s,g,1);s.labels=false;break
+    case 'labels': setLabels(s,g,!s.labels);break
+    case 'prev':s.page=Math.max(0,s.page-1);break
+    case 'next':s.page++;break
+    case 'color':
+      if(s.tool==='pen'||s.tool==='erase'||s.tool==='pick')chooseBrush(s,key,layout.rows)
+      else highlight(s,key)
+      break
+    case 'unfilter':case 'clear':s.filter='';break
+    case 'done': {
+      const p=s.plan
+      if(!p.grid.includes(key))return
+      commit(s,snapshot(s))
+      if(p.done.includes(key))p.done=p.done.filter(code=>code!==key)
+      else p.done.push(key)
+      if(s.filter===key)s.filter=''
+      break
+    }
+    default:return id
+  }
+}
+
+function beginStroke(s, pos) {
+  return {before:snapshot(s), last:pos, changed:false}
+}
+function extendStroke(s,stroke,pos) {
+  if (!pos) {stroke.last=null;return}
+  const [x,y]=stroke.last||pos
+  const indexes=lineCells(x,y,pos[0],pos[1],s.plan.cfg.w)
+  if (colorCells(s.plan,indexes,s.tool==='erase'?'':s.active)) stroke.changed=true
+  stroke.last=pos
+}
+function finishStroke(s,stroke,cancel=false) {
+  if (!stroke?.changed)return
+  if(cancel)Object.assign(s,stroke.before)
+  else commit(s,stroke.before)
+}
+function pressCell(s,layout,pos) {
+  if(!pos)return
+  const code=s.plan.grid[pos[0]+pos[1]*s.plan.cfg.w]
+  if(s.tool==='pan')highlight(s,code)
+  else if(s.tool==='pick')chooseBrush(s,code,layout.rows)
+  else {
+    const stroke=beginStroke(s,pos)
+    extendStroke(s,stroke,pos)
+    finishStroke(s,stroke)
+  }
+}
+
+
+// src/export.js
+// Scale the paper to fit older mobile canvas limits, even for a 116×116 board.
+function paperSize(plan) {
+  const {w,h}=plan.cfg
+  const rows=Math.ceil(tally(plan).used.length/4)
+  const cell=Math.floor(Math.min(66, 3380/w, (3590-rows*74)/h))
+  return {cell,width:Math.max(1980,220+cell*w),height:452+cell*h+rows*74}
+}
+function exportPaper(c,plan) {
+  const {w,h,brand}=plan.cfg,{width:W,height:H,cell:d}=paperSize(plan)
+  const {dot,rect,txt,rule,logo}=brush(c)
+  const {total,used}=tally(plan), x=Math.floor((W-d*w)/2),y=219,bottom=y+d*h
+  const colors=Object.fromEntries(used.map(item=>[item.id,lightText(item.color)?paper:'#14171E']))
+  rect(0,0,W,H,0,paper)
+  logo(105,83,33);txt('豆格',157,85,52,800)
+  txt('拼豆图纸',303,87,35,600,sub)
+  const summary=[titleOf(brand), w+' × '+h+' 格',used.length+' 色',fmt(total)+' 颗'].join('    /    ')
+  txt(summary,W-70,86,37,650,ink,'right',W-560)
+  rule(70,151,W-70,151,ink,4)
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const id=plan.grid[j*w+i], X=x+i*d, Y=y+j*d
+    if(!id) {dot(X+d/2,Y+d/2,Math.max(1,d/18),'#D4D5D9');continue}
+    c.fillStyle=plan.colors[id];c.fillRect(X,Y,d,d)
+    txt(id,X+d/2,Y+d/2+1,Math.max(10,Math.min(28,d*(id.length>3?.37:.425))),700,colors[id],'center',d-2)
+  }
+  function axis(i,n,X,Y,vertical) {
+    const edge=!i||i===n,board=!edge&&i%29===0
+    const stroke=edge?3.5:board?3.3:i%5===0?1.7:1
+    const fc=edge||board?ink:i%5===0?'#1F283C80':'#20253540'
+    if(vertical)rule(X,y,X,bottom,fc,stroke)
+    else rule(x,Y,x+w*d,Y,fc,stroke)
+    if (i===n || i && i!==n-1 && ((i+1)%5 || n-1-i<2))return
+    for(const side of [-1,1]) {
+      const tx=vertical?X+d/2:side===-1?x-45:x+w*d+45
+      const ty=vertical?side===-1?y-30:bottom+32:Y+d/2
+      txt(i+1,tx,ty,Math.min(25,d*.5),600,ink,'center')
+    }
+  }
+  for(let i=0;i<=w;i++)axis(i,w,x+i*d,y,true)
+  for(let j=0;j<=h;j++)axis(j,h,x,y+j*d,false)
+  const ty=bottom+106
+  rule(70,ty-42,W-70,ty-42,line,2)
+  txt('用豆清单',74,ty+2,37,750)
+  txt(brand==='free'?'P 编号仅用于本图，请按实物色卡选色':'屏幕颜色仅供参考，请以实物色卡为准',W-74,ty+3,26,500,sub,'right')
+  const gap=(W-142)/4
+  used.forEach(({id,color,qty},i)=>{
+    const X=72+i%4*gap, Y=ty+78+Math.floor(i/4)*74
+    rect(X,Y-23,46,46,9,color,'#20253527')
+    txt(id,X+63,Y,31,750,ink,'left',gap*.18)
+    txt(color,X+gap*.36,Y+1,24,500,sub,'left',gap*.28)
+    txt(fmt(qty)+' 颗',X+gap-32,Y,28,700,ink,'right',gap*.27)
+  })
+  txt('每格 1 颗，灰点留空。粗线每隔 29 格分板，细线每隔 5 格加深。',73,H-51,23,500,sub)
+  txt('DOUGE    /    2.0',W-73,H-51,23,700,sub,'right')
+}
+
+function csvText(plan) {
+  const lines=[['色卡','色号','HEX','数量（颗）','已拼']]
+  tally(plan).used.forEach(item=>lines.push([titleOf(plan.cfg.brand),item.id,item.color,item.qty,item.checked?'是':'否']))
+  return '\uFEFF'+lines.map(row=>row.join(',')).join('\r\n')+'\r\n'
+}
+
+// A restored plan contains the pattern itself as a new, low-resolution editable source.
+function asImage(plan) {
+  const {w,h}=plan.cfg, data=new Uint8ClampedArray(w*h*4)
+  const pixels=Object.fromEntries(Object.entries(plan.colors).map(([id,col])=>[id,[...unpack(col),255]]))
+  plan.grid.forEach((id,n)=>{if(id)data.set(pixels[id],4*n)})
+  return {width:w,height:h,data}
+}
+
+
+// src/app.js
+const $=id=>document.getElementById(id)
+const main=$('app'),canvas=$('screen'),ctx=canvas.getContext('2d'),surface=$('surface')
+let source=kitten(),state=createView(source),layout
+let toastHandle, scheduled=0, token=0
+const dialogOpen=()=>document.querySelector('dialog[open]')
+function say(text) {
+  $('notice').textContent=text
+  $('notice').hidden=false
+  clearTimeout(toastHandle)
+  toastHandle=setTimeout(()=>$('notice').hidden=true,3000)
+}
+function place(el,x,y,w,h) {
+  Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'})
+}
+function syncTargets() {
+  const seen=new Set(), parent=$('targets')
+  for(const btn of layout.buttons){
+    const {id,x,y,w,h,label,selected,disabled}=btn
+    seen.add(id)
+    let el=controls.get(id)
+    if(!el){
+      el=document.createElement('button');el.type='button'
+      el.addEventListener('click',()=>runCommand(id))
+      el.dataset.action=id
+      parent.appendChild(el)
+      controls.set(id,el)
+    }
+    el.disabled=disabled
+    if(el.title!==label) {
+      el.title=label
+      el.setAttribute('aria-label',label)
+    }
+    if(selected!==null)el.setAttribute('aria-pressed',String(selected))
+    else el.removeAttribute('aria-pressed')
+    place(el,x,y,w,h)
+  }
+  for(const [id,el] of controls) if(!seen.has(id)){el.remove();controls.delete(id)}
+  const a=layout.grid.area
+  place(surface,a.x,a.y,a.width,a.height)
+  surface.style.cursor=state.tool==='pan'?(state.zoom>1?'grab':'pointer'):'crosshair'
+}
+const controls=new Map()
+function render() {
+  if(scheduled)cancelAnimationFrame(scheduled)
+  scheduled=0
+  const w=main.clientWidth, vh=window.innerHeight
+  if (w<1)return
+  const h=metrics(w,vh).height
+  const ratio=Math.min(2,window.devicePixelRatio||1,Math.sqrt(11000000/(w*h)))
+  const cw=Math.ceil(w*ratio),ch=Math.ceil(h*ratio)
+  if(canvas.width!==cw||canvas.height!==ch){
+    canvas.width=cw;canvas.height=ch;canvas.style.height=h+'px'
+  }
+  ctx.setTransform(cw/w,0,0,ch/h,0,0)
+  layout=drawApp(ctx,w,vh,state)
+  syncTargets()
+}
+function schedule() {if(!scheduled)scheduled=requestAnimationFrame(render)}
+function runCommand(id) {
+  if(gesture || dialogOpen())return
+  state.pointer=null
+  const extra=perform(state,layout,id)
+  if(!extra) {render();return}
+  switch(extra) {
+    case 'help':$('guide').showModal();break
+    case 'import':$('file').click();break
+    case 'save':savePanel();break
+    case 'settings':case 'brand':case 'limit':case 'preset0':configure(extra);break
+    case 'preset29':case 'preset58':{
+      const n=Number(id.slice(6))
+      applyOptions({...state.plan.cfg,w:n,h:n,customSize:false})
+      break
+    }
+    case 'swap':case 'pickInk':chooseInk();break
+  }
+}
+document.querySelectorAll('[data-close]').forEach(el=>el.onclick=()=>el.closest('dialog').close())
+for(const dialog of document.querySelectorAll('dialog')) {
+  dialog.addEventListener('click',event=>{
+    if(event.target!==dialog)return
+    const b=dialog.getBoundingClientRect()
+    if(event.clientX<b.left || event.clientX>b.right || event.clientY<b.top || event.clientY>b.bottom)dialog.close()
+  })
+}
+function replaceAfterConsent(action) {
+  if(!state.dirty)return action()
+  $('accept').onclick=()=>{$('question').close();action()}
+  $('question').showModal()
+}
+function replaceImage(image, cfg, name, demo=false, restored=null) {
+  try{
+    const next=createView(image,cfg)
+    if(restored) {next.plan=restored; next.active=Object.keys(restored.colors)[0]||''}
+    next.demo=demo;next.name=name
+    source=image;state=next
+    render()
+    if(!tally(state.plan).total)say('这张图没有可见颜色，可以选色绘制或关闭透明留空')
+    else if(restored)say('已恢复图纸和勾选进度')
+    else say('已生成 '+cfg.w+' × '+cfg.h+' 格图纸')
+  }catch(error){say(error.message||'生成失败，请换一张较小的照片')}
+}
+$('restore').onclick=()=>{
+  $('guide').close()
+  replaceAfterConsent(()=>replaceImage(kitten(),{w:58,h:58,brand:'mard',limit:12,keepAlpha:true},'晴天小橘',true))
+}
+
+async function importFile(file) {
+  if(!file||dialogOpen())return
+  if(gesture)stopGesture(true)
+  const version=++token
+  let url
+  try{
+    const name=(file.name||'照片').replace(/\.[^.]+$/,'').replace(/[\u0000-\u001F\u202A-\u202E\u2066-\u2069]/g,'').slice(0,64)||'照片'
+    if(/\.(douge|json)$/i.test(file.name)){
+      if(file.size>400000)throw Error('工程文件过大')
+      const p=parsePlan(await file.text())
+      if(version===token&&!dialogOpen())replaceAfterConsent(()=>replaceImage(asImage(p),p.cfg,name,false,p))
+      return
+    }
+    if(file.size>50*1024*1024)throw Error('请使用小于 50 MB 的图片')
+    if((file.type && !/^image\/(png|jpeg|webp|avif|bmp|heic|heif|x-png)$/i.test(file.type)) ||
+       (!file.type && !/\.(png|jpe?g|webp|avif|bmp|heic|heif)$/i.test(file.name)))throw Error('请选择照片或 .douge 工程文件')
+    const image=new Image()
+    url=URL.createObjectURL(file);image.src=url
+    try {await image.decode()}catch{throw Error('无法读取这张图，请尝试 JPG、PNG 或 WebP')}
+    if (version!==token||dialogOpen())return
+    const scale=Math.min(1, 2300/Math.max(image.naturalWidth,image.naturalHeight))
+    const p=document.createElement('canvas')
+    p.width=Math.max(1,Math.round(image.naturalWidth*scale))
+    p.height=Math.max(1,Math.round(image.naturalHeight*scale))
+    const pc=p.getContext('2d',{willReadFrequently:true})
+    pc.imageSmoothingQuality='high'
+    pc.drawImage(image,0,0,p.width,p.height)
+    const pixels=pc.getImageData(0,0,p.width,p.height)
+    p.width=p.height=1
+    replaceAfterConsent(()=>replaceImage(pixels,state.plan.cfg,name))
+  }catch(e){if(version===token)say(e instanceof SyntaxError?'工程文件格式不正确':e.message||'无法读取文件')}
+  finally{if(url)URL.revokeObjectURL(url)}
+}
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';importFile(f)}
+window.addEventListener('paste',e=>{
+  if(dialogOpen())return
+  const file=e.clipboardData?.files[0]
+  if(file){e.preventDefault();importFile(file)}
+})
+window.addEventListener('dragover',e=>{e.preventDefault();if(!dialogOpen())$('drop').hidden=false})
+window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').hidden=true})
+window.addEventListener('drop',e=>{e.preventDefault();$('drop').hidden=true;importFile(e.dataTransfer?.files[0])})
+
+function formConfig(){
+  return {w:$('cols').valueAsNumber,h:$('rows').valueAsNumber,brand:$('brand').value,customSize:draftSize===0,
+    limit:$('count').valueAsNumber,keepAlpha:$('alpha').checked}
+}
+let draftSize=0
+const sizeButtons=document.querySelectorAll('[data-size]')
+function selectSize(n) {
+  draftSize=n
+  for(const el of sizeButtons)el.setAttribute('aria-pressed',String(n===Number(el.dataset.size)))
+}
+function updateEstimate(){
+  const {w,h,brand}=formConfig()
+  const across=Math.ceil(w/29),down=Math.ceil(h/29)
+  $('estimate').textContent=Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&w<=116&&h<=116?
+    '满格 '+fmt(w*h)+' 颗，需要 '+(across*down)+' 块板（'+across+' 列 × '+down+' 行）。':'宽高各支持 1–116 格。'
+  $('brandNote').textContent=brand==='free'?'以照片原色生成 P 编号，仅在本图有效。':
+    brand==='mard'?'社区参考色值，自动配色排除透明豆 H1。':'优肯 M 系列 RGB 表，自动配色排除透明豆 MH1。'
+}
+function configure(which) {
+  const {w,h,brand,limit,keepAlpha}=state.plan.cfg
+  $('cols').value=w;$('rows').value=h;$('brand').value=brand
+  $('count').value=$('range').value=limit;$('alpha').checked=keepAlpha
+  $('replaceWarning').hidden=!state.dirty
+  selectSize(which==='preset0' ? 0 : sizeChoice(state.plan.cfg))
+  updateEstimate()
+  $('config').showModal()
+  if(which==='brand')$('brand').focus()
+  if(which==='limit')$('count').select()
+  if(which==='preset0'){$('cols').focus();$('cols').select()}
+}
+for(const el of sizeButtons)el.onclick=()=>{
+  const n=Number(el.dataset.size)
+  selectSize(n)
+  if(!n){$('cols').focus();$('cols').select();return}
+  $('cols').value=$('rows').value=n;updateEstimate()
+}
+$('range').oninput=()=>$('count').value=$('range').value
+$('count').oninput=()=>$('range').value=$('count').value
+$('options').oninput=event=>{
+  if(event.target===$('cols') || event.target===$('rows'))selectSize(0)
+  updateEstimate()
+}
+$('options').onsubmit=e=>{
+  e.preventDefault()
+  const cfg=formConfig()
+  $('config').close()
+  applyOptions(cfg)
+}
+function applyOptions(cfg){
+  try{checkConfig(cfg)}catch(e){say(e.message);return}
+  if(!cfg.customSize)delete cfg.customSize
+  if(['w','h','limit','brand','keepAlpha'].every(key=>state.plan.cfg[key]===cfg[key])){
+    // A tab-only change keeps the image, edits, checked colors and undo stack.
+    state.plan.cfg=cfg
+    render()
+    return
+  }
+  replaceAfterConsent(()=>replaceImage(source,cfg,state.name,state.demo))
+}
+
+// Colors are looked up by code, never by the order in the usage list.
+function chooseInk(){
+  const {brand}=state.plan.cfg
+  $('inkTitle').textContent=titleOf(brand)+' · 选色'
+  $('search').value=''
+  $('customInk').hidden=brand!=='free'
+  $('picker').value=state.plan.colors[state.active]||'#FFC935'
+  showInks()
+  $('chooser').showModal()
+  $('catalog').scrollTop=0
+}
+function selectInk(code,color){
+  try{
+    const before=snapshot(state)
+    const id=addInk(state.plan,code,color)
+    if(!(id in before.plan.colors))commit(state,before)
+    chooseBrush(state,id,layout.rows)
+    $('chooser').close()
+    render()
+  }catch(e){$('chooser').close();say(e.message)}
+}
+function showInks(){
+  const {brand}=state.plan.cfg
+  const choices=brand==='free'?state.plan.colors:palettes[brand].colors
+  const keys=brand==='free'?Object.keys(choices):brands[brand].codes
+  const query=$('search').value.trim().toUpperCase()
+  const area=$('catalog')
+  area.replaceChildren()
+  for(const code of keys){
+    const color=choices[code]
+    if(query&&!code.includes(query)&&!color.includes(query))continue
+    const b=document.createElement('button')
+    b.textContent=code;b.style.background=color;b.style.color=lightText(color)?'#fff':'#121722'
+    b.title=code+' '+color
+    b.setAttribute('aria-pressed',String(code===state.active))
+    b.onclick=()=>selectInk(code,color)
+    area.appendChild(b)
+  }
+  if(!area.childElementCount){
+    const p=document.createElement('p')
+    p.className='small';p.textContent='没有匹配色号。可尝试缩短关键词。'
+    area.appendChild(p)
+  }
+}
+$('search').oninput=showInks
+$('pickCustom').onclick=()=>selectInk('', $('picker').value.toUpperCase())
+
+let saveUrls=[]
+function clearUrls() {
+  for (const url of saveUrls)URL.revokeObjectURL(url)
+  saveUrls=[]
+  $('sheet').onerror=null
+  $('sheet').removeAttribute('src')
+  for(const key of ['png','csv','project'])$(key).removeAttribute('href')
+}
+$('savePanel').addEventListener('close',clearUrls)
+function savePanel(){
+  const p=state.plan,stats=tally(p)
+  const prefix='豆格_'+p.cfg.w+'x'+p.cfg.h+'_'+p.cfg.brand
+  clearUrls()
+  const link=(id,blob,extension)=>{
+    const url=URL.createObjectURL(blob);saveUrls.push(url)
+    $(id).href=url;$(id).download=prefix+extension
+    return url
+  }
+  const summary=titleOf(p.cfg.brand)+' · '+stats.used.length+' 色 · '+fmt(stats.total)+' 颗'
+  link('csv',new Blob([csvText(p)],{type:'text/csv;charset=utf-8'}),'.csv')
+  link('project',new Blob([planText(p)],{type:'application/json'}),'.douge')
+  $('summary').textContent=summary
+  const previewReady=ok=>{
+    for(const el of ['preview','zoomPreview','png'])$(el).hidden=!ok
+    $('previewStatus').hidden=ok
+  }
+  previewReady(false)
+  $('previewStatus').textContent='正在绘制图纸…'
+  $('savePanel').showModal()
+  const job=++token
+  function failed(){
+    if(job!==token||!$('savePanel').open)return
+    previewReady(false)
+    $('previewStatus').textContent='当前设备无法生成大图。可以先保存工程和清单，再换台设备导出 PNG。'
+  }
+  const out=document.createElement('canvas')
+  try{
+    const size=paperSize(p)
+    out.width=size.width;out.height=size.height
+    const context=out.getContext('2d')
+    if(!context)throw Error()
+    exportPaper(context,p)
+    out.toBlob(blob=>{
+      out.width=out.height=1
+      if(job!==token||!$('savePanel').open)return
+      if(!blob){failed();return}
+      $('sheet').onerror=failed
+      $('sheet').src=link('png',blob,'.png')
+      $('sheet').style.width='100%'
+      $('zoomPreview').textContent='放大预览'
+      previewReady(true)
+      $('preview').scrollTop=0;$('preview').scrollLeft=0
+    },'image/png')
+  }catch{
+    out.width=out.height=1
+    failed()
+  }
+}
+$('zoomPreview').onclick=()=>{
+  const img=$('sheet'),large=img.style.width==='100%'
+  img.style.width=large?Math.max(200,Math.ceil(state.plan.cfg.w*26/$('preview').clientWidth*100))+'%':'100%'
+  $('zoomPreview').textContent=large?'还原预览':'放大预览'
+}
+
+// Pointer capture keeps drags inside the tool even if the contact leaves the board.
+// When a second touch starts, roll back any provisional stroke before pinching.
+let gesture=null
+const contacts=new Map()
+function coord(e) {
+  const b=canvas.getBoundingClientRect()
+  return {x:e.clientX-b.left,y:e.clientY-b.top}
+}
+const at=p=>cellAt(layout,p.x,p.y)
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+function pinchInfo() {
+  const [a,b]=contacts.values()
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,span:Math.max(1,distance(a,b))}
+}
+function stopGesture(cancel) {
+  if (gesture?.stroke) finishStroke(state,gesture.stroke,cancel)
+  gesture=null;contacts.clear();state.pointer=null;schedule()
+}
+surface.addEventListener('pointerdown',e=>{
+  if(e.button!==0 || contacts.size>=2)return
+  const pt=coord(e)
+  if (e.pointerType==='mouse')surface.focus({preventScroll:true})
+  surface.setPointerCapture(e.pointerId)
+  contacts.set(e.pointerId,pt)
+  state.cursor=null
+  if(contacts.size===2) {
+    if(gesture?.stroke)finishStroke(state,gesture.stroke,true)
+    gesture={kind:'pinch',pair:pinchInfo()}
+    state.pointer=null
+  } else {
+    const pos=at(pt)
+    gesture={kind:state.tool,start:pt,dx:state.dx,dy:state.dy,moved:false}
+    if(state.tool==='pen'||state.tool==='erase') {
+      gesture.stroke=beginStroke(state,pos)
+      extendStroke(state,gesture.stroke,pos)
+    }
+    state.pointer=pos
+  }
+  schedule()
+})
+surface.addEventListener('pointermove',e=>{
+  const pt=coord(e)
+  if(!contacts.has(e.pointerId)){
+    if(!gesture && e.pointerType==='mouse'){
+      const pos=at(pt)
+      if(!state.cursor && pos?.[0]===state.pointer?.[0] && pos?.[1]===state.pointer?.[1])return
+      state.pointer=pos;state.cursor=null;schedule()
+    }
+    return
+  }
+  contacts.set(e.pointerId,pt)
+  if(gesture.kind==='pinch'&&contacts.size===2) {
+    const pair=pinchInfo(),prev=gesture.pair
+    const g=zoomView(state,layout.grid,state.zoom*(pair.span/prev.span),prev.x,prev.y)
+    state.dx+=pair.x-prev.x;state.dy+=pair.y-prev.y
+    if (g.d<14)state.labels=false
+    layout.grid=fitGrid(state,g.area)
+    gesture.pair=pair
+  }else if(gesture.kind!=='pinch'){
+    if(distance(gesture.start,pt)>5)gesture.moved=true
+    if(gesture.kind==='pan'&&gesture.moved){
+      state.dx=gesture.dx+pt.x-gesture.start.x
+      state.dy=gesture.dy+pt.y-gesture.start.y
+      state.pointer=null
+    }else{
+      state.pointer=at(pt)
+      if(gesture.stroke)extendStroke(state,gesture.stroke,state.pointer)
+    }
+  }
+  schedule()
+})
+surface.addEventListener('pointerup',e=>{
+  if(!contacts.has(e.pointerId)||!gesture)return
+  const pos=at(coord(e))
+  contacts.delete(e.pointerId)
+  if(gesture.kind==='pinch'&&contacts.size)return
+  if(gesture.stroke)extendStroke(state,gesture.stroke,pos)
+  else if(gesture.kind==='pick'||(gesture.kind==='pan'&&!gesture.moved))pressCell(state,layout,pos)
+  stopGesture(false)
+})
+for(const type of ['pointercancel','lostpointercapture'])surface.addEventListener(type,e=>{
+  if(contacts.has(e.pointerId))stopGesture(true)
+})
+surface.addEventListener('pointerleave',()=>{if(!gesture&&state.pointer){state.pointer=null;schedule()}})
+surface.addEventListener('contextmenu',e=>e.preventDefault())
+surface.addEventListener('wheel',e=>{
+  if(!e.ctrlKey&&!e.metaKey)return
+  e.preventDefault()
+  if(gesture)return
+  const pt=coord(e)
+  const g=zoomView(state,layout.grid,state.zoom*Math.exp(-e.deltaY*.012),pt.x,pt.y)
+  if(g.d<14)state.labels=false
+  state.pointer=null;schedule()
+},{passive:false})
+
+function moveCursor(key) {
+  const g=layout.grid
+  const start=cellAt(layout,g.area.x+g.area.width/2,g.area.y+g.area.height/2)||[0,0]
+  const [col,row]=state.cursor||start
+  const x=clamp(col+Number(key==='ArrowRight')-Number(key==='ArrowLeft'),0,g.w-1)
+  const y=clamp(row+Number(key==='ArrowDown')-Number(key==='ArrowUp'),0,g.h-1)
+  state.cursor=[x,y]
+  const cx=g.x+(x+.5)*g.d, cy=g.y+(y+.5)*g.d, a=g.area, pad=Math.min(g.d/2,24)
+  state.dx+=clamp(cx,a.x+pad,a.x+a.width-pad)-cx
+  state.dy+=clamp(cy,a.y+pad,a.y+a.height-pad)-cy
+  const code=state.plan.grid[y*g.w+x]||'空格'
+  surface.setAttribute('aria-label','第 '+(x+1)+' 列，第 '+(y+1)+' 行，'+code)
+}
+surface.addEventListener('blur',()=>{state.cursor=null;schedule()})
+window.addEventListener('keydown',e=>{
+  if(dialogOpen()||e.altKey||e.isComposing)return
+  if(gesture){if(e.key==='Escape')stopGesture(true);return}
+  const key=e.key.toLowerCase(),mod=e.metaKey||e.ctrlKey
+  if(mod){
+    if(key==='z'||key==='y'){e.preventDefault();runCommand(key==='y'||e.shiftKey?'redo':'undo')}
+    return
+  }
+  if(e.target===surface){
+    if(e.key.startsWith('Arrow')){e.preventDefault();moveCursor(e.key);render();return}
+    if([' ','Enter','Delete','Backspace'].includes(e.key)){
+      e.preventDefault()
+      if(!state.cursor)moveCursor('')
+      const tool=state.tool
+      if(['Delete','Backspace'].includes(e.key))state.tool='erase'
+      pressCell(state,layout,state.cursor)
+      if(state.tool==='erase')state.tool=tool
+      render();return
+    }
+  }
+  const action={v:'pan',b:'pen',e:'erase',i:'pick','+':'plus','=':'plus','-':'minus','0':'reset',escape:'clear'}[key]
+  if(action){e.preventDefault();runCommand(action)}
+})
+window.addEventListener('blur',()=>{if(gesture)stopGesture(true)})
+window.addEventListener('resize',schedule)
+window.addEventListener('beforeunload',e=>{
+  if(state.dirty && !dialogOpen()){e.preventDefault();e.returnValue=''}
+})
+if('ResizeObserver' in window)new window.ResizeObserver(schedule).observe(main)
+render()
+
+</script>
+</body>
+</html>
